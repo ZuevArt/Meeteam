@@ -44,6 +44,7 @@ type RejectedEvent struct {
 }
 
 type ImportResult struct {
+	Complete     bool            `json:"complete"`
 	SourceID     string          `json:"source_id"`
 	StartedAt    time.Time       `json:"started_at"`
 	FinishedAt   time.Time       `json:"finished_at"`

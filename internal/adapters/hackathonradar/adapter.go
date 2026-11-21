@@ -39,6 +39,8 @@ var (
 )
 
 type Config struct {
+	// UseBrowser is an explicit diagnostic fallback; the public catalog is server rendered.
+	UseBrowser bool
 	Client     *http.Client
 	CatalogURL string
 	ChromePath string
@@ -101,7 +103,7 @@ type rawOrganizer struct {
 }
 
 func New(config Config) *Adapter {
-	useBrowser := config.Client == nil && config.CatalogURL == ""
+	useBrowser := config.UseBrowser
 	if config.Client == nil {
 		config.Client = &http.Client{Timeout: 35 * time.Second}
 	}
@@ -135,7 +137,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://www.hackathonradar.com/discover",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "hackathonradar-next-html-v2",
+		AdapterVersion: "hackathonradar-next-http-v3",
 	}
 }
 
@@ -213,6 +215,7 @@ func (a *Adapter) Fetch(ctx context.Context) (model.ImportResult, error) {
 	if first.Pagination.Total > 0 && result.FetchedCount < first.Pagination.Total {
 		result.Warnings = append(result.Warnings, fmt.Sprintf("catalog changed during pagination: expected at least %d records, received %d unique records", first.Pagination.Total, result.FetchedCount))
 	}
+	result.Complete = first.Pagination.Total > 0 && result.FetchedCount == first.Pagination.Total && len(result.Warnings) == 0 && len(result.Rejected) == 0
 	return result, nil
 }
 

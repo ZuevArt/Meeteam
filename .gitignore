@@ -12,3 +12,13 @@ artifacts/
 backups/
 *.dump
 
+.env
+.env.*
+!.env.example
+data/backups/
+data/erasure.json
+
+tmp/pdfs/
+data/postgres/
+data/postgres.log
+data/docker-smoke-backups/

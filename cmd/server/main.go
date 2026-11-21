@@ -25,6 +25,8 @@ import (
 	"meeteam/internal/importer"
 	"meeteam/internal/lab"
 	"meeteam/internal/model"
+	"meeteam/internal/prototype"
+	"meeteam/internal/sources"
 	"meeteam/internal/store"
 )
 
@@ -38,6 +40,14 @@ type application struct {
 }
 
 func main() {
+ if err:=prototype.LoadEnv();err!=nil {slog.Error("configuration", "error",err);os.Exit(1)}
+	if !envBool("LEGACY_POC", false) {
+		if err := prototype.Serve(sources.All()); err != nil {
+			slog.Error("prototype stopped", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	httpAddr := envOr("HTTP_ADDR", "127.0.0.1:8080")
 	statePath := envOr("STATE_FILE", "data/state.json")

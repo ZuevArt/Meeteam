@@ -215,6 +215,7 @@ func (a *Adapter) Fetch(ctx context.Context) (model.ImportResult, error) {
 	if result.ValidCount == 0 {
 		return result, errors.New("contract error: no event passed required-field validation")
 	}
+	result.Complete = feed.Total > 0 && len(feed.Posts) == feed.Total && len(result.Warnings) == 0 && len(result.Rejected) == 0
 	return result, nil
 }
 

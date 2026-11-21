@@ -1,0 +1,24 @@
+# Isolated acceptance environment: never mounts or changes the local PostgreSQL cluster.
+services:
+  db:
+    ports: !override ["127.0.0.1:15432:5432"]
+  api:
+    ports: !override ["127.0.0.1:18081:8080"]
+    environment:
+      APP_ORIGIN: http://localhost:18081
+    volumes: !override ["./data/docker-smoke-backups:/app/data/backups"]
+  worker:
+    environment:
+      APP_ORIGIN: http://localhost:18081
+  candidate-api:
+    build: .
+    command: ["/app/server"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-meeteam}:${POSTGRES_PASSWORD:-local_meeteam}@db:5432/${POSTGRES_DB:-meeteam}?sslmode=disable
+      HTTP_ADDR: 0.0.0.0:8080
+      APP_ORIGIN: http://127.0.0.1:18082
+    ports: ["127.0.0.1:18082:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    volumes: ["./data/docker-smoke-backups:/app/data/backups"]
