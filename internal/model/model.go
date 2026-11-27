@@ -14,6 +14,7 @@ const (
 )
 
 type Event struct {
+	IsTest                 bool       `json:"is_test,omitempty"`
 	ID                     string     `json:"id"`
 	SourceID               string     `json:"source_id"`
 	SourceName             string     `json:"source_name"`
@@ -26,6 +27,8 @@ type Event struct {
 	RegistrationDeadlineAt *time.Time `json:"registration_deadline_at,omitempty"`
 	ListingExpiresAt       *time.Time `json:"listing_expires_at,omitempty"`
 	Format                 string     `json:"format,omitempty"`
+	PrizePool              string     `json:"prize_pool,omitempty"`
+	PrizeStatus            string     `json:"prize_status,omitempty"`
 	Organizer              string     `json:"organizer,omitempty"`
 	OfficialURL            string     `json:"official_url"`
 	SourceURL              string     `json:"source_url"`

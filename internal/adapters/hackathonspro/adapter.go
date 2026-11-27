@@ -148,7 +148,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://hackathons.pro/",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "hackathonspro-tilda-v1",
+		AdapterVersion: "hackathonspro-tilda-v2",
 	}
 }
 
@@ -570,7 +570,7 @@ func excludedExternalHost(rawURL string) bool {
 		return true
 	}
 	host := strings.ToLower(strings.TrimPrefix(parsed.Hostname(), "www."))
-	for _, domain := range []string{"hackathons.pro", "t.me", "telegram.me", "vk.com", "vk.ru", "max.ru", "dzen.ru", "habr.com", "static.tildacdn.com"} {
+	for _, domain := range []string{"hackathons.pro", "hackathonspro.tilda.ws", "t.me", "telegram.me", "vk.com", "vk.ru", "max.ru", "dzen.ru", "habr.com", "static.tildacdn.com"} {
 		if host == domain || strings.HasSuffix(host, "."+domain) {
 			return true
 		}
@@ -584,7 +584,7 @@ func validSourceURL(value string) bool {
 		return false
 	}
 	host := strings.ToLower(strings.TrimPrefix(parsed.Hostname(), "www."))
-	return host == "hackathons.pro" && strings.HasPrefix(parsed.Path, "/tpost/")
+	return (host == "hackathons.pro" || host == "hackathonspro.tilda.ws") && strings.HasPrefix(parsed.Path, "/tpost/")
 }
 
 func validHTTPURL(value string) bool {

@@ -41,3 +41,36 @@ func TestFeedFixturePreservesEventAndRegistrationDates(t *testing.T) {
 		t.Fatal("registration lost", event)
 	}
 }
+
+func TestLiveTildaHostFixtureAndExactHostValidation(t *testing.T) {
+	for _, url := range []string{"https://hackathonspro.tilda.ws/tpost/hin6ioa491-event", "https://hackathons.pro/tpost/event"} {
+		if !validSourceURL(url) {
+			t.Fatal("known publisher host rejected", url)
+		}
+	}
+	for _, url := range []string{"https://other.tilda.ws/tpost/event", "https://hackathonspro.tilda.ws.evil.test/tpost/event", "https://hackathons.pro.evil.test/tpost/event"} {
+		if validSourceURL(url) {
+			t.Fatal("unrelated publisher trusted", url)
+		}
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		file := "testdata/tilda-host-feed.json"
+		if r.URL.Path == "/post" {
+			file = "testdata/tilda-host-post.json"
+		}
+		b, e := os.ReadFile(file)
+		if e != nil {
+			t.Fatal(e)
+		}
+		_, _ = w.Write(b)
+	}))
+	defer server.Close()
+	a := New(Config{Client: server.Client(), FeedURL: server.URL + "/feed", PostURL: server.URL + "/post", MinDelay: time.Nanosecond, Now: func() time.Time { return time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC) }})
+	result, e := a.Fetch(context.Background())
+	if e != nil || len(result.Events) != 1 {
+		t.Fatal("public Tilda response rejected", e, result.Rejected)
+	}
+	if result.Events[0].StartAt.Day() != 7 || result.Events[0].StartAt.Month() != time.November {
+		t.Fatal("event date changed", result.Events[0])
+	}
+}

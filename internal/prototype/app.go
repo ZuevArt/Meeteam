@@ -101,7 +101,7 @@ func Open(ctx context.Context) (*App, error) {
 	}
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
-		return nil, errors.New("DATABASE_URL is required; see .env.example (LEGACY_POC=true enables the old parser demo)")
+		return nil, errors.New("DATABASE_URL is required; see .env.example")
 	}
 	db, err := pgxpool.New(ctx, dsn)
 	if err != nil {

@@ -5,16 +5,18 @@ obj=lambda props, required=(): {'type':'object','properties':props,**({'required
 s=lambda **kw: {'type':'string',**kw}
 ref=lambda name: {'$ref':f'#/components/schemas/{name}'}
 array=lambda item: {'type':'array','items':item}
-profile=obj({k:s() for k in ['name','role','experience','description','contact']}|{'skills':array(s())},['name','role','skills','experience','description','contact'])
+profile=obj({k:s() for k in ['name','role','experience','description','contact']}|{'skills':array(s())},['name','skills'])
 schemas={
  'Error':obj({'code':s(),'message':s(),'request_id':s()},['code','message']),
  'Profile':profile,
  'Opening':obj({'role':s(),'places':{'type':'integer','minimum':1,'maximum':100}},['role','places']),
- 'TeamInput':obj({k:s() for k in ['name','description','requirements','captain_role','event_id']}|{'deadline':s(format='date-time'),'openings':array(ref('Opening')),'publish':{'type':'boolean'},'team_allowed':{'type':'boolean'}},['captain_role']),
- 'Event':obj({k:s() for k in ['id','source_id','source_name','source_event_id','title','description','organizer','format','official_url','source_url','image_url']}|{k:{'type':['string','null'],'format':'date-time'} for k in ['start_at','end_at','registration_deadline_at','listing_expires_at','first_seen_at','last_seen_at']}|{'tags':array(s()),'start_precision':s(enum=['date','datetime','month'])},['title','official_url','start_precision']),
+ 'RecruitmentVacancy':obj({'id':s(),'role':s(),'tasks':s(maxLength=3000),'skills':array(s())},['role']),
+ 'TeamInput':obj({k:s() for k in ['name','description','requirements','captain_role','event_id']}|{'deadline':s(format='date-time'),'openings':array(ref('Opening')),'vacancies':array(ref('RecruitmentVacancy')),'publish':{'type':'boolean'},'team_allowed':{'type':'boolean'}},['captain_role']),
+ 'Event':obj({k:s() for k in ['id','source_id','source_name','source_event_id','title','description','organizer','prize_pool','prize_status','format','official_url','source_url','image_url']}|{k:{'type':['string','null'],'format':'date-time'} for k in ['start_at','end_at','registration_deadline_at','listing_expires_at','first_seen_at','last_seen_at']}|{'tags':array(s()),'start_precision':s(enum=['date','datetime','month'])},['title','official_url','start_precision']),
+ 'PublicEvent':obj({k:s() for k in ['id','title','description','organizer','prize_pool','prize_status','format','official_url','image_url']}|{k:{'type':['string','null'],'format':'date-time'} for k in ['start_at','end_at','registration_deadline_at','last_seen_at']}|{'tags':array(s()),'start_precision':s(enum=['date','datetime','month'])}),
  'Application':obj({'id':s(),'team_id':s(),'event_id':s(),'roles':array(s()),'message':s(),'selected_role':{'type':['string','null']},'offered_until':{'type':['string','null'],'format':'date-time'},'status':s(enum=['pending','offered','accepted','rejected','withdrawn','expired','closed']),'reason':s()}),
  'User':obj({'id':s(),'email':s(format='email'),'role':s(enum=['user','admin']),'csrf':s()}),
- 'EventPage':obj({'events':array(ref('Event')),'count':{'type':'integer'},'offset':{'type':'integer'},'limit':{'type':'integer'}}),
+ 'EventPage':obj({'events':array(ref('PublicEvent')),'count':{'type':'integer'},'offset':{'type':'integer'},'limit':{'type':'integer'}}),
 }
 paths={}
 for file in sorted(Path('internal/prototype').glob('*.go')):
@@ -33,16 +35,18 @@ for file in sorted(Path('internal/prototype').glob('*.go')):
   paths.setdefault(path,{})[method.lower()]=operation
 
 def body(path,method,schema):paths[path][method]['requestBody']={'required':True,'content':{'application/json':{'schema':schema}}}
-body('/api/auth/register','post',obj({'email':s(format='email'),'password':s(minLength=10,maxLength=72),'name':s(minLength=2),'consent':{'const':True}},['email','password','name','consent']))
+body('/api/auth/register','post',obj({'email':s(format='email'),'password':s(minLength=10,maxLength=72),'name':s(minLength=2),'consent':{'const':True},'skills':array(s())},['email','password','name','consent','skills']))
 body('/api/auth/login','post',obj({'email':s(format='email'),'password':s()},['email','password']))
 body('/api/me/profile','put',ref('Profile'))
 body('/api/teams','post',ref('TeamInput'))
 body('/api/teams/{id}/applications','post',obj({'event_id':s(),'roles':array(s()),'message':s(minLength=1,maxLength=3000)},['event_id','roles','message']))
-body('/api/applications/{id}/{action}','post',obj({'role':s(),'roles':array(s()),'message':s()},()))
-body('/api/teams/{id}/events','post',obj({'event_id':s(),'replace_event_id':s(),'deadline':s(format='date-time'),'openings':array(ref('Opening')),'team_allowed':{'const':True}},['event_id','deadline','openings','team_allowed']))
-body('/api/teams/{id}/events/{event}','patch',obj({'deadline':s(format='date-time'),'openings':array(ref('Opening'))},['deadline','openings']))
+body('/api/applications/{id}/{action}','post',obj({'role':s(),'vacancy_id':s(),'roles':array(s()),'message':s()},()))
+body('/api/teams/{id}/events','post',obj({'event_id':s(),'replace_event_id':s(),'deadline':s(format='date-time'),'openings':array(ref('Opening')),'vacancies':array(ref('RecruitmentVacancy')),'team_allowed':{'const':True}},['event_id','deadline','team_allowed']))
+body('/api/teams/{id}/events/{event}','patch',obj({'deadline':s(format='date-time'),'openings':array(ref('Opening')),'vacancies':array(ref('RecruitmentVacancy'))},['deadline']))
 body('/api/admin/duplicates/{id}/resolve','post',obj({'action':s(enum=['merge','distinct']),'keep_id':s()},['action']))
 body('/api/admin/imports','post',obj({'source':s()}))
+schemas['Event']['properties']['is_test']={'type':'boolean','description':'Тестовое объявление доступно только в административной лаборатории; публичная публикация запрещена.'}
+paths['/api/admin/events']['get']['parameters']=[{'in':'query','name':'scope','schema':s(enum=['all','catalog','test']),'description':'По умолчанию all; scope=test показывает только лабораторию.'}]
 body('/api/admin/events','post',ref('Event'))
 body('/api/admin/events/{id}','patch',obj({'fields':ref('Event'),'status':s(enum=['published','hidden','archived'])},['fields','status']))
 body('/api/me/account','delete',obj({'password':s()},['password']))
@@ -54,10 +58,11 @@ schemas['Similarity']=obj({'similar':{'type':'boolean'},'title_score':{'type':'n
 schemas['DuplicateCard']=obj({'id':s(),'comparison':ref('Similarity')})
 schemas['DuplicateGroup']=obj({'id':s(),'cards':array({'allOf':[ref('Event'),ref('DuplicateCard')]}),'record_count':{'type':'integer'},'created_at':s(format='date-time')})
 paths['/api/admin/duplicates']['get']['responses']['200']['content']['application/json']['schema']=array(ref('DuplicateGroup'))
+paths['/api/events/{id}']['get']['responses']['200']['content']['application/json']['schema']=ref('PublicEvent')
 paths['/api/event-filters']['get']['responses']['200']['content']['application/json']['schema']=obj({'tags':array(obj({'tag':s(),'count':{'type':'integer'}}))})
-schemas['Event']['properties'].update({'open_team_count':{'type':'integer'},'freshness':s(enum=['fresh','stale'])})
+schemas['PublicEvent']['properties'].update({'open_team_count':{'type':'integer'},'freshness':s(enum=['fresh','stale'])})
 paths['/api/me/avatar']['post']['requestBody']={'required':True,'content':{'image/png':{'schema':s(format='binary')},'image/jpeg':{'schema':s(format='binary')}}}
 paths['/api/profiles/{id}/avatar']={'get':{'operationId':'get_avatar','parameters':[{'in':'path','name':'id','required':True,'schema':s()}],'responses':{'200':{'description':'Аватар, до 512 КБ','content':{'image/png':{'schema':s(format='binary')},'image/jpeg':{'schema':s(format='binary')}}},'404':{'description':'Нет аватара'}}}}
-doc={'openapi':'3.1.0','info':{'title':'Meeteam Prototype API','version':'0.3.0','description':'Cookie-сессии, единый origin. Для записи требуется X-CSRF-Token при активной сессии. Пароль и session token не возвращаются в JSON. Более подробные бизнес-правила: docs/Архитектура-прототипа.md.'},'servers':[{'url':'http://localhost:8080'}],'paths':paths,'components':{'securitySchemes':{'session':{'type':'apiKey','in':'cookie','name':'meeteam_session'}},'schemas':schemas}}
+doc={'openapi':'3.1.0','info':{'title':'Meeteam Prototype API','version':'0.5.0','description':'Cookie-сессии, единый origin. Для записи требуется X-CSRF-Token при активной сессии. Пароль и session token не возвращаются в JSON. Более подробные бизнес-правила: docs/Итоговый-отчет-Meeteam.md.'},'servers':[{'url':'http://localhost:8080'}],'paths':paths,'components':{'securitySchemes':{'session':{'type':'apiKey','in':'cookie','name':'meeteam_session'}},'schemas':schemas}}
 Path('docs/openapi.json').write_text(json.dumps(doc,ensure_ascii=False,indent=2)+'\n')
 print(f'Exported {sum(len(v) for v in paths.values())} operations')

@@ -53,6 +53,13 @@ func main() {
 				result, err := adapter.Fetch(ctx)
 				e = err
 				log.Printf("source=%s fetched=%d valid=%d rejected=%d complete=%v warnings=%v", adapter.Source().ID, result.FetchedCount, result.ValidCount, len(result.Rejected), result.Complete, result.Warnings)
+				reasons := map[string]int{}
+				for _, rejected := range result.Rejected {
+					reasons[rejected.Reason]++
+				}
+				for reason, count := range reasons {
+					log.Printf("rejected=%d reason=%s", count, reason)
+				}
 				break
 			}
 		}

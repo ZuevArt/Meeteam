@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Meeteam Prototype API",
-    "version": "0.3.0",
-    "description": "Cookie-сессии, единый origin. Для записи требуется X-CSRF-Token при активной сессии. Пароль и session token не возвращаются в JSON. Более подробные бизнес-правила: docs/Архитектура-прототипа.md."
+    "version": "0.5.0",
+    "description": "Cookie-сессии, единый origin. Для записи требуется X-CSRF-Token при активной сессии. Пароль и session token не возвращаются в JSON. Более подробные бизнес-правила: docs/Итоговый-отчет-Meeteam.md."
   },
   "servers": [
     {
@@ -450,13 +450,20 @@
                   },
                   "consent": {
                     "const": true
+                  },
+                  "skills": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": [
                   "email",
                   "password",
                   "name",
-                  "consent"
+                  "consent",
+                  "skills"
                 ]
               }
             }
@@ -1651,10 +1658,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": [
-                    "object",
-                    "array"
-                  ]
+                  "$ref": "#/components/schemas/PublicEvent"
                 }
               }
             }
@@ -1967,6 +1971,21 @@
         "security": [
           {
             "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "catalog",
+                "test"
+              ]
+            },
+            "description": "По умолчанию all; scope=test показывает только лабораторию."
           }
         ]
       },
@@ -3695,6 +3714,12 @@
                       "$ref": "#/components/schemas/Opening"
                     }
                   },
+                  "vacancies": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RecruitmentVacancy"
+                    }
+                  },
                   "team_allowed": {
                     "const": true
                   }
@@ -3702,7 +3727,6 @@
                 "required": [
                   "event_id",
                   "deadline",
-                  "openings",
                   "team_allowed"
                 ]
               }
@@ -3859,11 +3883,16 @@
                     "items": {
                       "$ref": "#/components/schemas/Opening"
                     }
+                  },
+                  "vacancies": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/RecruitmentVacancy"
+                    }
                   }
                 },
                 "required": [
-                  "deadline",
-                  "openings"
+                  "deadline"
                 ]
               }
             }
@@ -5240,6 +5269,9 @@
                   "role": {
                     "type": "string"
                   },
+                  "vacancy_id": {
+                    "type": "string"
+                  },
                   "roles": {
                     "type": "array",
                     "items": {
@@ -5348,11 +5380,7 @@
         },
         "required": [
           "name",
-          "role",
-          "skills",
-          "experience",
-          "description",
-          "contact"
+          "skills"
         ]
       },
       "Opening": {
@@ -5370,6 +5398,30 @@
         "required": [
           "role",
           "places"
+        ]
+      },
+      "RecruitmentVacancy": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "string",
+            "maxLength": 3000
+          },
+          "skills": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "role"
         ]
       },
       "TeamInput": {
@@ -5398,6 +5450,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Opening"
+            }
+          },
+          "vacancies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecruitmentVacancy"
             }
           },
           "publish": {
@@ -5433,6 +5491,12 @@
             "type": "string"
           },
           "organizer": {
+            "type": "string"
+          },
+          "prize_pool": {
+            "type": "string"
+          },
+          "prize_status": {
             "type": "string"
           },
           "format": {
@@ -5503,6 +5567,89 @@
               "month"
             ]
           },
+          "is_test": {
+            "type": "boolean",
+            "description": "Тестовое объявление доступно только в административной лаборатории; публичная публикация запрещена."
+          }
+        },
+        "required": [
+          "title",
+          "official_url",
+          "start_precision"
+        ]
+      },
+      "PublicEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "organizer": {
+            "type": "string"
+          },
+          "prize_pool": {
+            "type": "string"
+          },
+          "prize_status": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "official_url": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string"
+          },
+          "start_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "registration_deadline_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "start_precision": {
+            "type": "string",
+            "enum": [
+              "date",
+              "datetime",
+              "month"
+            ]
+          },
           "open_team_count": {
             "type": "integer"
           },
@@ -5513,12 +5660,7 @@
               "stale"
             ]
           }
-        },
-        "required": [
-          "title",
-          "official_url",
-          "start_precision"
-        ]
+        }
       },
       "Application": {
         "type": "object",
@@ -5599,7 +5741,7 @@
           "events": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Event"
+              "$ref": "#/components/schemas/PublicEvent"
             }
           },
           "count": {

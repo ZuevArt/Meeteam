@@ -140,13 +140,48 @@ func TestRosterManagementAfterTransferAndFinalization(t *testing.T) {
 	}
 	f.ok(u, "POST", "/teams/"+team+"/members/"+v.id+"/remove", Row{})
 	f.ok(u, "POST", "/teams/"+team+"/events/manage:event/finalize", Row{})
-	f.ok(cap, "POST", "/teams/"+team+"/leave", Row{})
-	f.ok(u, "POST", "/teams/"+team+"/cancel", Row{})
+	for _, action := range []struct {
+		user testUser
+		path string
+	}{{cap, "/leave"}, {u, "/cancel"}} {
+		if code, _ := f.call(action.user, "POST", "/teams/"+team+action.path, Row{}); code != 409 {
+			t.Fatal("frozen roster changed", code)
+		}
+	}
 	d := f.ok(testUser{}, "GET", "/teams/"+team, nil)
-	if d["status"] != "cancelled" {
+	if d["status"] != "active" {
 		t.Fatal(d)
 	}
 	if code, _ := f.call(u, "POST", "/teams/"+team+"/events", Row{"event_id": "manage:event"}); code != 409 {
 		t.Fatal("cancelled team accepted an event mutation", code)
+	}
+}
+
+func TestAdminBootstrapIsRepeatableWithoutChangingCredentials(t *testing.T) {
+	f := fixture(t)
+	ctx := context.Background()
+	if e := f.a.CreateAdmin(ctx, "bootstrap@example.test", "initial-admin-password"); e != nil {
+		t.Fatal(e)
+	}
+	var before, after string
+	if e := f.a.DB.QueryRow(ctx, "SELECT password_hash FROM users WHERE email='bootstrap@example.test'").Scan(&before); e != nil {
+		t.Fatal(e)
+	}
+	if e := f.a.CreateAdmin(ctx, "bootstrap@example.test", "different-password"); e != nil {
+		t.Fatal("repeated bootstrap failed", e)
+	}
+	if e := f.a.DB.QueryRow(ctx, "SELECT password_hash FROM users WHERE email='bootstrap@example.test'").Scan(&after); e != nil {
+		t.Fatal(e)
+	}
+	if before != after {
+		t.Fatal("bootstrap replaced an existing administrator password")
+	}
+	regular := f.user("not-an-admin", false)
+	if e := f.a.CreateAdmin(ctx, "not-an-admin@example.test", "example-password"); e == nil {
+		t.Fatal("bootstrap promoted an existing ordinary account")
+	}
+	var role string
+	if e := f.a.DB.QueryRow(ctx, "SELECT role FROM users WHERE id=$1", regular.id).Scan(&role); e != nil || role != "user" {
+		t.Fatal("ordinary account privileges changed", role, e)
 	}
 }

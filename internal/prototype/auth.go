@@ -19,7 +19,7 @@ import (
 )
 
 var Roles = []string{"Backend", "Frontend", "Fullstack", "Mobile", "ML / Data Science", "DevOps", "Дизайнер", "Аналитик", "Менеджер", "Тестировщик"}
-var Skills = []string{"Go", "Python", "JavaScript", "TypeScript", "Java", "C++", "C#", "React", "Vue", "Node.js", "SQL", "PostgreSQL", "Docker", "Git", "Figma", "UX/UI", "Machine Learning", "Аналитика", "Управление проектами", "Тестирование"}
+var Skills = []string{"Rust", "Kotlin", "Swift", "PHP", "Ruby", "Dart", "Scala", "R", "HTML", "CSS", "Sass", "Tailwind CSS", "Angular", "Svelte", "Next.js", "Nuxt", "Redux", "React Native", "Flutter", "Android", "iOS", "Django", "FastAPI", "Flask", "Spring", ".NET", "Laravel", "NestJS", "Express", "REST API", "GraphQL", "gRPC", "WebSocket", "MySQL", "SQLite", "MongoDB", "Redis", "ClickHouse", "Elasticsearch", "Kafka", "RabbitMQ", "Linux", "Kubernetes", "Terraform", "Ansible", "CI/CD", "GitHub Actions", "GitLab CI", "AWS", "Yandex Cloud", "Nginx", "Prometheus", "Grafana", "PyTorch", "TensorFlow", "scikit-learn", "pandas", "NumPy", "NLP", "Computer Vision", "LLM", "RAG", "Data Engineering", "Apache Spark", "Airflow", "Jupyter", "Power BI", "Tableau", "A/B-тестирование", "Статистика", "Jest", "Vitest", "Playwright", "Cypress", "Selenium", "Postman", "Нагрузочное тестирование", "Информационная безопасность", "OAuth", "OWASP", "Прототипирование", "UX-исследования", "Дизайн-системы", "Adobe Illustrator", "Продуктовая аналитика", "Бизнес-анализ", "Системный анализ", "Scrum", "Kanban", "Product Management", "Презентации", "Копирайтинг", "Go", "Python", "JavaScript", "TypeScript", "Java", "C++", "C#", "React", "Vue", "Node.js", "SQL", "PostgreSQL", "Docker", "Git", "Figma", "UX/UI", "Machine Learning", "Аналитика", "Управление проектами", "Тестирование"}
 
 type Profile struct {
 	Name        string   `json:"name"`
@@ -31,13 +31,16 @@ type Profile struct {
 }
 
 func (p Profile) valid() bool {
-	if len(strings.TrimSpace(p.Name)) < 2 || len(p.Name) > 100 || len(p.Skills) == 0 || !slices.Contains(Roles, p.Role) || strings.TrimSpace(p.Experience) == "" || strings.TrimSpace(p.Description) == "" || strings.TrimSpace(p.Contact) == "" || len(p.Experience) > 3000 || len(p.Description) > 3000 || len(p.Contact) > 250 {
+	if len(strings.TrimSpace(p.Name)) < 2 || len(p.Name) > 100 || len(p.Skills) == 0 || (p.Role != "" && !slices.Contains(Roles, p.Role)) || len(p.Experience) > 3000 || len(p.Description) > 3000 || len(p.Contact) > 250 {
 		return false
 	}
+	seen := map[string]bool{}
 	for _, s := range p.Skills {
-		if !slices.Contains(Skills, s) {
+		key := strings.ToLower(s)
+		if !slices.Contains(Skills, s) || seen[key] {
 			return false
 		}
+		seen[key] = true
 	}
 	return true
 }
@@ -95,6 +98,7 @@ func (a *App) authRoutes() {
 		var in struct {
 			Email, Password, Name string
 			Consent               bool
+			Skills                []string `json:"skills"`
 		}
 		if e := q.decode(&in); e != nil {
 			return nil, e
@@ -109,12 +113,16 @@ func (a *App) authRoutes() {
 		if !in.Consent || len(strings.TrimSpace(in.Name)) < 2 || len(in.Name) > 100 {
 			return nil, bad("Укажите имя и согласие с правилами")
 		}
+		profile := Profile{Name: strings.TrimSpace(in.Name), Skills: in.Skills}
+		if !profile.valid() {
+			return nil, bad("Выберите навыки из списка без повторов")
+		}
 		h, e := bcrypt.GenerateFromPassword([]byte(in.Password), 12)
 		if e != nil {
 			return nil, e
 		}
 		id := uid()
-		_, e = q.tx.Exec(q, `INSERT INTO users(id,email,password_hash,profile) VALUES($1,$2,$3,$4)`, id, email, string(h), jsonBytes(Profile{Name: strings.TrimSpace(in.Name)}))
+		_, e = q.tx.Exec(q, `INSERT INTO users(id,email,password_hash,profile) VALUES($1,$2,$3,$4)`, id, email, string(h), jsonBytes(profile))
 		if e != nil {
 			return nil, e
 		}
@@ -158,7 +166,7 @@ func (a *App) authRoutes() {
 			return nil, e
 		}
 		if !p.valid() {
-			return nil, bad("Заполните имя, навыки, роль, опыт, описание и контакт; навыки и роль выберите из списка")
+			return nil, bad("Укажите имя и хотя бы один навык из списка без повторов. Желаемая роль необязательна")
 		}
 		_, e := q.tx.Exec(q, "UPDATE users SET profile=$1 WHERE id=$2", jsonBytes(p), q.user.ID)
 		return p, e

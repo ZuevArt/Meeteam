@@ -10,12 +10,16 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o /out/server ./cmd/server && CGO_ENABLED=0 go build -o /out/worker ./cmd/worker && CGO_ENABLED=0 go build -o /out/manage ./cmd/manage
+FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc AS setup
+COPY --from=go /out/manage /usr/local/bin/meeteam-manage
+WORKDIR /workspace
+ENTRYPOINT ["/usr/local/bin/meeteam-manage", "setup"]
+
 FROM debian:bookworm-slim@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates chromium postgresql-client && rm -rf /var/lib/apt/lists/* && useradd -m -u 10001 meeteam
 WORKDIR /app
 COPY --from=go /out/ /app/
 COPY --from=web /src/web/dist /app/web/dist
-COPY scripts/ /app/scripts/
 RUN mkdir -p /app/data/backups && chown -R meeteam:meeteam /app
 USER meeteam
 ENV CHROME_BIN=/usr/bin/chromium WEB_DIST=/app/web/dist

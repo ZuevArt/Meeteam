@@ -26,6 +26,9 @@ func (a *App) importRoutes() {
 		if e := q.decode(&in); e != nil {
 			return nil, e
 		}
+		if in.Source == model.KaggleSourceID {
+			return nil, bad("Kaggle отключён: обычные соревнования не входят в каталог внешних хакатонов")
+		}
 		if in.Source != "" {
 			var known bool
 			if e := q.tx.QueryRow(q, "SELECT EXISTS(SELECT 1 FROM sources WHERE id=$1)", in.Source).Scan(&known); e != nil {
@@ -48,7 +51,17 @@ func (a *App) importRoutes() {
 	a.route("GET /api/admin/staged", "admin", func(q *request) (any, error) {
 		return list(q, "SELECT s.data||jsonb_build_object('cycle_id',s.cycle_id) FROM staged_events s JOIN import_cycles c ON c.id=s.cycle_id ORDER BY c.created_at DESC LIMIT 1000")
 	})
-	a.route("GET /api/admin/sources", "admin", func(q *request) (any, error) { return list(q, "SELECT data FROM sources ORDER BY id") })
+	a.route("GET /api/admin/sources", "admin", func(q *request) (any, error) {
+		rows, e := list(q, "SELECT data FROM sources WHERE id<>'kaggle' ORDER BY id")
+		if e != nil {
+			return nil, e
+		}
+		for _, row := range rows {
+			row["adapter_available"] = true
+			row["catalog_allowed"] = true
+		}
+		return append(rows, map[string]any{"id": model.KaggleSourceID, "name": "Kaggle", "enabled": false, "status": "disabled", "adapter_available": false, "catalog_allowed": false, "disabled_reason": "Исторический адаптер сохранён в архиве. Импорт отключён: обычные Kaggle-соревнования не входят в каталог внешних хакатонов."}), nil
+	})
 	a.route("GET /api/admin/duplicates", "admin", duplicateGroups)
 	a.route("POST /api/admin/duplicates/{id}/resolve", "admin", a.resolveDuplicates)
 
@@ -106,6 +119,9 @@ type Similarity struct {
 }
 
 func CompareEvents(a, b model.Event) Similarity {
+	if model.IsTestEvent(a) != model.IsTestEvent(b) {
+		return Similarity{Reasons: []string{"Разные области: лаборатория и публичный каталог"}, Dates: "Не объединяются"}
+	}
 	result := Similarity{Reasons: []string{}, Dates: "Даты не полностью известны"}
 	compatible := true
 	if a.StartAt != nil && b.StartAt != nil {
@@ -154,6 +170,16 @@ func CompareEvents(a, b model.Event) Similarity {
 func Similar(a, b model.Event) bool { return CompareEvents(a, b).Similar }
 
 func publish(q *request, event model.Event, canonical string) error {
+	event.IsTest = model.IsTestEvent(event)
+	if canonical != event.ID {
+		var targetTest bool
+		if e := q.tx.QueryRow(q, "SELECT is_test FROM events WHERE id=$1", canonical).Scan(&targetTest); e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		if targetTest != event.IsTest {
+			return conflict("Тестовые события нельзя объединять с публичным каталогом")
+		}
+	}
 	raw := jsonBytes(event)
 	if canonical == event.ID {
 		if _, e := q.tx.Exec(q, "INSERT INTO events(id,data) VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET data=EXCLUDED.data,status=CASE WHEN events.status='archived' AND NOT events.status_override THEN 'published' ELSE events.status END", canonical, raw); e != nil {
@@ -174,6 +200,13 @@ func publish(q *request, event model.Event, canonical string) error {
 	return e
 }
 func mergeEvents(q *request, from, to string) error {
+	var mixed bool
+	if e := q.tx.QueryRow(q, "SELECT EXISTS(SELECT 1 FROM events a JOIN events b ON a.is_test<>b.is_test WHERE a.id=$1 AND b.id=$2)", from, to).Scan(&mixed); e != nil {
+		return e
+	}
+	if mixed {
+		return conflict("Тестовые события нельзя объединять с публичным каталогом")
+	}
 	if from == to {
 		return nil
 	}
@@ -237,6 +270,9 @@ func (a *App) finishCycle(ctx context.Context, cycle string) error {
 		matches := []string{}
 		seen := map[string]bool{}
 		for _, other := range events {
+			if model.IsTestEvent(other) != model.IsTestEvent(event) {
+				continue
+			}
 			if other.ID == event.ID || seen[other.ID] || !Similar(event, other) {
 				continue
 			}
@@ -404,6 +440,8 @@ func (a *App) runCycle(ctx context.Context, cycle, source string, adapters []imp
 				}
 				if fetchErr == nil && e == nil {
 					for _, event := range result.Events {
+						event = model.NormalizeDetails(event)
+						event.IsTest = model.IsTestEvent(event)
 						if event.ID == "" || validateEvent(event) != nil || !withinHackathonScope(event) {
 							continue
 						}
@@ -572,7 +610,14 @@ func (a *App) CreateAdmin(ctx context.Context, email, passwordValue string) erro
 		return e
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("account already exists: admin creation never promotes existing users")
+		var role string
+		if e := a.DB.QueryRow(ctx, "SELECT role FROM users WHERE email=$1", email).Scan(&role); e != nil {
+			return e
+		}
+		if role != "admin" {
+			return fmt.Errorf("account already exists: admin creation never promotes existing users")
+		}
+		// Repeated startup keeps the existing administrator and password unchanged.
 	}
 	return nil
 }

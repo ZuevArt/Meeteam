@@ -6,3 +6,16 @@ web/node_modules
 web/dist
 data
 artifacts
+
+archive
+docs
+tmp
+output
+db
+.DS_Store
+**/.DS_Store
+**/*.tsbuildinfo
+scripts
+README.md
+compose*.yml
+compose*.yaml

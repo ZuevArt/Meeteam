@@ -96,7 +96,7 @@ func (a *App) Seed(ctx context.Context) error {
 	if _, e = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(661122)"); e != nil {
 		return e
 	}
-	event := model.Event{ID: "demo:team-hackathon", SourceID: "demo", SourceName: "Демонстрационные данные", SourceEventID: "team-hackathon", Title: "Демо-хакатон: город будущего", Description: "Вымышленное событие только для проверки сценария формирования команды. Не является реальным анонсом.", StartPrecision: "date", OfficialURL: "https://example.org/meeteam-demo", SourceURL: "https://example.org/meeteam-demo", Format: "online", Organizer: "Демонстрация Meeteam"}
+	event := model.Event{IsTest: true, ID: "demo:team-hackathon", SourceID: "demo", SourceName: "Демонстрационные данные", SourceEventID: "team-hackathon", Title: "Демо-хакатон: город будущего", Description: "Вымышленное событие только для проверки сценария формирования команды. Не является реальным анонсом.", StartPrecision: "date", OfficialURL: "https://example.org/meeteam-demo", SourceURL: "https://example.org/meeteam-demo", Format: "online", Organizer: "Демонстрация Meeteam"}
 	start := time.Now().UTC().Add(30 * 24 * time.Hour)
 	event.StartAt = &start
 	event.FirstSeenAt = time.Now().UTC()

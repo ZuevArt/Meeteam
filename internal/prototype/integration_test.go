@@ -132,7 +132,7 @@ func (f *testApp) apply(u testUser, team, event string) string {
 func TestAccountLifecycleAndPrivacy(t *testing.T) {
 	f := fixture(t)
 	anon := testUser{}
-	r := httptest.NewRequest("POST", "http://localhost:8080/api/auth/register", strings.NewReader(`{"email":" PERSON@example.test ","password":"example-password","name":"Участник","consent":true}`))
+	r := httptest.NewRequest("POST", "http://localhost:8080/api/auth/register", strings.NewReader(`{"email":" PERSON@example.test ","password":"example-password","name":"Участник","skills":["Go"],"consent":true}`))
 	w := httptest.NewRecorder()
 	f.handler.ServeHTTP(w, r)
 	if w.Code != 200 {
@@ -169,7 +169,7 @@ func TestAccountLifecycleAndPrivacy(t *testing.T) {
 	if code, _ := f.call(anon, "GET", "/me/profile", nil); code != 401 {
 		t.Fatal("anonymous access", code)
 	}
-	if code, _ := f.call(anon, "POST", "/auth/register", Row{"email": "PERSON@example.test", "password": "example-password", "name": "Повтор", "consent": true}); code != 409 {
+	if code, _ := f.call(anon, "POST", "/auth/register", Row{"email": "PERSON@example.test", "password": "example-password", "name": "Повтор", "skills": []string{"Go"}, "consent": true}); code != 409 {
 		t.Fatal("duplicate email", code)
 	}
 	for _, route := range []string{"/auth/verify", "/auth/resend", "/auth/password-reset/request", "/auth/password-reset/confirm"} {
@@ -434,7 +434,9 @@ func TestSharedRosterEventsAndCapacity(t *testing.T) {
 		t.Fatal("silently reduced occupied seats", code)
 	}
 	f.ok(captain, "POST", "/teams/"+team+"/events/source:first/finalize", Row{})
-	f.ok(u, "POST", "/teams/"+team+"/leave", Row{})
+	if code, _ := f.call(u, "POST", "/teams/"+team+"/leave", Row{}); code != 409 {
+		t.Fatal("frozen shared roster changed", code)
+	}
 	detail := f.ok(testUser{}, "GET", "/teams/"+team, nil)
 	for _, event := range detail["events"].([]any) {
 		ev := event.(map[string]any)

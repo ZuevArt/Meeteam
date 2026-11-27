@@ -1,3 +1,14 @@
+x-app: &app
+  build: .
+  image: meeteam-prototype:local
+  env_file: .env
+  environment: &app-environment
+    DATABASE_URL: postgres://${POSTGRES_USER:-meeteam}:${POSTGRES_PASSWORD:-local_meeteam}@db:5432/${POSTGRES_DB:-meeteam}?sslmode=disable
+    HTTP_ADDR: 0.0.0.0:8080
+    WEB_DIST: /app/web/dist
+    BACKUP_DIR: /app/data/backups
+  volumes: ["./data/backups:/app/data/backups"]
+
 services:
   db:
     image: postgres:15-bookworm
@@ -5,35 +16,38 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-meeteam}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_meeteam}
       POSTGRES_DB: ${POSTGRES_DB:-meeteam}
-    ports: ["127.0.0.1:5432:5432"]
     volumes: ["postgres:/var/lib/postgresql/data"]
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 3s
       timeout: 3s
       retries: 20
+  init:
+    <<: *app
+    command: ["/app/manage", "admin"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
   api:
-    build: .
-    env_file: .env
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-meeteam}:${POSTGRES_PASSWORD:-local_meeteam}@db:5432/${POSTGRES_DB:-meeteam}?sslmode=disable
-      HTTP_ADDR: 0.0.0.0:8080
+    <<: *app
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db: { condition: service_healthy }
-    volumes: ["./data/backups:/app/data/backups"]
+      init: { condition: service_completed_successfully }
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "/app/manage", "health"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 10s
   worker:
-    build: .
+    <<: *app
     command: ["/app/worker"]
-    env_file: .env
-    environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-meeteam}:${POSTGRES_PASSWORD:-local_meeteam}@db:5432/${POSTGRES_DB:-meeteam}?sslmode=disable
     depends_on:
       api: { condition: service_healthy }
+    restart: unless-stopped
+
 volumes:
   postgres:

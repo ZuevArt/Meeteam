@@ -4,7 +4,7 @@ INSERT INTO import_cycles(id,status,requested_source,finished_at)
 VALUES('qa:review-cycle','completed','demo',now()) ON CONFLICT DO NOTHING;
 INSERT INTO staged_events(cycle_id,id,source_id,data)
 SELECT 'qa:review-cycle','qa:review-'||suffix,'demo-'||suffix,
- jsonb_build_object('id','qa:review-'||suffix,'source_id','demo-'||suffix,'source_name','Вымышленный источник '||upper(suffix),
+ jsonb_build_object('is_test',true,'id','qa:review-'||suffix,'source_id','demo-'||suffix,'source_name','Вымышленный источник '||upper(suffix),
  'title','Демо: городской хакатон для сравнения','description','Вымышленная карточка для проверки интерфейса. Никаких реальных мероприятий это решение не затрагивает.',
  'start_at','2030-02-10T09:00:00Z','end_at','2030-02-12T18:00:00Z','start_precision','datetime',
  'official_url','https://example.org/qa-event-'||suffix,'source_url','https://example.org/qa-source-'||suffix,

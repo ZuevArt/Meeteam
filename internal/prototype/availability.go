@@ -51,6 +51,11 @@ func enrichTeamEvents(q *request, team string, events []map[string]any) error {
 			return e
 		}
 		ev["openings"] = stats
+		seats, err := vacancyDetails(q, team, ev["event_id"].(string))
+		if err != nil {
+			return err
+		}
+		ev["vacancies"] = seats
 		if q.user.ID != "" {
 			mine, err := one(q, `SELECT jsonb_build_object('id',id,'status',CASE WHEN status='offered' AND offered_until<=now() THEN 'expired' ELSE status END) FROM applications WHERE team_id=$1 AND event_id=$2 AND user_id=$3`, team, ev["event_id"], q.user.ID)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {

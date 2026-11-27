@@ -267,10 +267,7 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 	if organizer != "" {
 		descriptionParts = append(descriptionParts, "Хакатон от "+organizer+".")
 	}
-	descriptionParts = append(descriptionParts, "Приём работ: "+cleanText(raw.SubmissionPeriodDates)+".")
-	if prize != "" {
-		descriptionParts = append(descriptionParts, "Призовой фонд: "+prize+".")
-	}
+
 	description := strings.Join(descriptionParts, " ")
 
 	fingerprintInput := strings.Join([]string{
@@ -294,6 +291,7 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 		ListingExpiresAt:       &listingExpiry,
 		Format:                 format,
 		Organizer:              organizer,
+		PrizePool:              prize,
 		OfficialURL:            officialURL,
 		SourceURL:              officialURL,
 		ImageURL:               imageURL,
