@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"meeteam/internal/importer"
 	"meeteam/internal/model"
+	sourceRegistry "meeteam/internal/sources"
 	"meeteam/internal/store"
 )
 
@@ -26,17 +27,18 @@ func (a *App) importRoutes() {
 		if e := q.decode(&in); e != nil {
 			return nil, e
 		}
-		if in.Source == model.KaggleSourceID {
-			return nil, bad("Kaggle отключён: обычные соревнования не входят в каталог внешних хакатонов")
-		}
 		if in.Source != "" {
-			var known bool
-			if e := q.tx.QueryRow(q, "SELECT EXISTS(SELECT 1 FROM sources WHERE id=$1)", in.Source).Scan(&known); e != nil {
-				return nil, e
+			known := false
+			for _, ad := range sourceRegistry.All() {
+				if ad.Source().ID == in.Source {
+					known = true
+					break
+				}
 			}
 			if !known {
 				return nil, bad("Неизвестный источник")
 			}
+
 		}
 		id := uid()
 		_, e := q.tx.Exec(q, "INSERT INTO import_cycles(id,requested_source) VALUES($1,$2)", id, in.Source)
@@ -52,7 +54,7 @@ func (a *App) importRoutes() {
 		return list(q, "SELECT s.data||jsonb_build_object('cycle_id',s.cycle_id) FROM staged_events s JOIN import_cycles c ON c.id=s.cycle_id ORDER BY c.created_at DESC LIMIT 1000")
 	})
 	a.route("GET /api/admin/sources", "admin", func(q *request) (any, error) {
-		rows, e := list(q, "SELECT data FROM sources WHERE id<>'kaggle' ORDER BY id")
+		rows, e := list(q, "SELECT data FROM sources ORDER BY id")
 		if e != nil {
 			return nil, e
 		}
@@ -60,7 +62,23 @@ func (a *App) importRoutes() {
 			row["adapter_available"] = true
 			row["catalog_allowed"] = true
 		}
-		return append(rows, map[string]any{"id": model.KaggleSourceID, "name": "Kaggle", "enabled": false, "status": "disabled", "adapter_available": false, "catalog_allowed": false, "disabled_reason": "Исторический адаптер сохранён в архиве. Импорт отключён: обычные Kaggle-соревнования не входят в каталог внешних хакатонов."}), nil
+		for _, ad := range sourceRegistry.All() {
+			found := false
+			for _, row := range rows {
+				if row["id"] == ad.Source().ID {
+					found = true
+					break
+				}
+			}
+			if !found {
+				var row map[string]any
+				_ = json.Unmarshal(jsonBytes(ad.Source()), &row)
+				row["adapter_available"] = true
+				row["catalog_allowed"] = true
+				rows = append(rows, row)
+			}
+		}
+		return rows, nil
 	})
 	a.route("GET /api/admin/duplicates", "admin", duplicateGroups)
 	a.route("POST /api/admin/duplicates/{id}/resolve", "admin", a.resolveDuplicates)
@@ -508,6 +526,9 @@ func (a *App) Worker(ctx context.Context, adapters []importer.Adapter) error {
 	}
 }
 func (a *App) workerTick(ctx context.Context, adapters []importer.Adapter) error {
+	if _, e := a.DB.Exec(ctx, closeEndedApplicationsSQL); e != nil {
+		return e
+	}
 	if _, err := a.DB.Exec(ctx, `UPDATE events SET status='archived' WHERE status='published' AND (COALESCE(((data||overrides)->>'end_at')::timestamptz<now(),false) OR COALESCE(((data||overrides)->>'listing_expires_at')::timestamptz<now(),false))`); err != nil {
 		return err
 	}
@@ -574,9 +595,6 @@ func (a *App) TransferSnapshot(ctx context.Context, path string) error {
 		}
 	}
 	for _, s := range snapshot.Sources {
-		if s.ID == model.KaggleSourceID {
-			continue
-		}
 		s.TestScenario = ""
 		s.TestSetAt = nil
 		if _, e = tx.Exec(ctx, "INSERT INTO sources VALUES($1,$2) ON CONFLICT DO NOTHING", s.ID, jsonBytes(s)); e != nil {

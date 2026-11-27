@@ -405,9 +405,6 @@ func normalizeEvent(raw rawEvent, observedAt, today time.Time) (model.Event, *mo
 	if description == "" && !referenceRE.MatchString(strings.TrimSpace(raw.Description)) {
 		description = htmlToText(raw.Description)
 	}
-	if description == "" {
-		description = locationDescription(raw)
-	}
 	description = truncateRunes(description, 420)
 
 	tags := make([]string, 0, len(raw.Categories))

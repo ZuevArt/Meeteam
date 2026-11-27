@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -95,10 +96,11 @@ type rawTheme struct {
 }
 
 type hackathonSettings struct {
-	RegistrationEndsAt string `json:"reg_ends_at"`
-	ExternalApplyURL   string `json:"external_apply_url"`
-	Subdomain          string `json:"subdomain"`
-	Review             bool   `json:"review"`
+	RegistrationStartsAt string `json:"reg_starts_at"`
+	RegistrationEndsAt   string `json:"reg_ends_at"`
+	ExternalApplyURL     string `json:"external_apply_url"`
+	Subdomain            string `json:"subdomain"`
+	Review               bool   `json:"review"`
 }
 
 func New(config Config) *Adapter {
@@ -193,6 +195,11 @@ func (a *Adapter) Fetch(ctx context.Context) (model.ImportResult, error) {
 			continue
 		}
 		result.Events = append(result.Events, event)
+	}
+	if a.apiURL == defaultAPIURL {
+		if n := eventtext.Enrich(ctx, a.client, result.Events, "devfolio.co", a.waitForRequest); n > 0 {
+			result.Warnings = append(result.Warnings, fmt.Sprintf("Devfolio: detailed descriptions unavailable for %d events; source summaries retained where available", n))
+		}
 	}
 	if result.FetchedCount < total {
 		result.Warnings = append(result.Warnings, fmt.Sprintf(
@@ -357,12 +364,7 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 		location = joinNonEmpty(", ", cleanText(raw.City), cleanText(raw.State), cleanText(raw.Country))
 	}
 	description := cleanText(raw.Tagline)
-	if description == "" {
-		description = "Открытая регистрация на Devfolio."
-	}
-	if format == "offline" && location != "" && !strings.Contains(strings.ToLower(description), strings.ToLower(location)) {
-		description = strings.TrimSpace(description + " Место: " + location + ".")
-	}
+
 	tags := make([]string, 0, len(raw.Themes))
 	for _, theme := range raw.Themes {
 		appendUnique(&tags, cleanText(theme.Name))
@@ -385,6 +387,7 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 		StartAt:                &startAt,
 		EndAt:                  &endAt,
 		StartPrecision:         "datetime",
+		RegistrationStartAt:    optionalDate(raw.Setting.RegistrationStartsAt),
 		RegistrationDeadlineAt: &deadline,
 		ListingExpiresAt:       &listingExpiry,
 		Format:                 format,
@@ -439,4 +442,12 @@ func appendUnique(values *[]string, value string) {
 		}
 	}
 	*values = append(*values, value)
+}
+
+func optionalDate(value string) *time.Time {
+	t, e := time.Parse(time.RFC3339, value)
+	if e != nil {
+		return nil
+	}
+	return &t
 }

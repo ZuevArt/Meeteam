@@ -21,9 +21,11 @@ type Event struct {
 	SourceEventID          string     `json:"source_event_id"`
 	Title                  string     `json:"title"`
 	Description            string     `json:"description,omitempty"`
+	Summary                string     `json:"summary,omitempty"`
 	StartAt                *time.Time `json:"start_at,omitempty"`
 	EndAt                  *time.Time `json:"end_at,omitempty"`
 	StartPrecision         string     `json:"start_precision"`
+	RegistrationStartAt    *time.Time `json:"registration_start_at,omitempty"`
 	RegistrationDeadlineAt *time.Time `json:"registration_deadline_at,omitempty"`
 	ListingExpiresAt       *time.Time `json:"listing_expires_at,omitempty"`
 	Format                 string     `json:"format,omitempty"`

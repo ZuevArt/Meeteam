@@ -8,6 +8,7 @@ import (
 	"meeteam/internal/adapters/hackathonspro"
 	"meeteam/internal/adapters/hackathonsrus"
 	"meeteam/internal/adapters/hacklist"
+	"meeteam/internal/adapters/kaggle"
 	"meeteam/internal/importer"
 	"os"
 	"strconv"
@@ -42,7 +43,8 @@ func All() []importer.Adapter {
 	devfolioAdapter := devfolio.New(devfolio.Config{
 		MinDelay: time.Duration(envInt("IMPORT_DELAY_MS", 250)) * time.Millisecond,
 	})
-	adapterOrder := []importer.Adapter{hackathonsRusAdapter, codenrockAdapter, hackathonsProAdapter, hackathonRadarAdapter, hackListAdapter, devpostAdapter, devfolioAdapter}
+	kaggleAdapter := kaggle.New(kaggle.Config{ChromePath: envOr("CHROME_BIN", ""), Timeout: time.Duration(envInt("KAGGLE_TIMEOUT_SECONDS", 110)) * time.Second})
+	adapterOrder := []importer.Adapter{kaggleAdapter, hackathonsRusAdapter, codenrockAdapter, hackathonsProAdapter, hackathonRadarAdapter, hackListAdapter, devpostAdapter, devfolioAdapter}
 	return adapterOrder
 }
 func envOr(name, fallback string) string {

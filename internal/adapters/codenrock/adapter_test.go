@@ -1,7 +1,9 @@
 package codenrock
 
 import (
+	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -26,5 +28,12 @@ func TestRenderedFixtureDates(t *testing.T) {
 	cards[0].EventDates = ""
 	if _, reject = normalizeCard(cards[0], now, now, moscowLocation()); reject == nil {
 		t.Fatal("registration date used as start")
+	}
+}
+
+func TestNetworkErrorExplainsSavedCatalog(t *testing.T) {
+	err := browserError(errors.New("page load error net::ERR_CONNECTION_CLOSED"))
+	if !strings.Contains(err.Error(), "Сохранённые карточки не удалены") {
+		t.Fatal(err)
 	}
 }

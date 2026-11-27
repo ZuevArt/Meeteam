@@ -67,6 +67,8 @@ type apiMeta struct {
 type rawHackathon struct {
 	ID                    int64             `json:"id"`
 	Title                 string            `json:"title"`
+	Description           string            `json:"description"`
+	Tagline               string            `json:"tagline"`
 	DisplayedLocation     displayedLocation `json:"displayed_location"`
 	OpenState             string            `json:"open_state"`
 	ThumbnailURL          string            `json:"thumbnail_url"`
@@ -177,6 +179,9 @@ func (a *Adapter) Fetch(ctx context.Context) (model.ImportResult, error) {
 		}
 		result.Events = append(result.Events, event)
 	}
+	if n := a.enrichDescriptions(ctx, result.Events); n > 0 {
+		result.Warnings = append(result.Warnings, descriptionWarning(n))
+	}
 	if result.FetchedCount < firstPage.Meta.TotalCount {
 		result.Warnings = append(result.Warnings, fmt.Sprintf(
 			"Devpost reported %d open hackathons, but %d unique records were received during pagination",
@@ -263,12 +268,10 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 		appendUnique(&tags, cleanText(theme.Name))
 	}
 	prize := cleanHTML(raw.PrizeAmount)
-	descriptionParts := make([]string, 0, 3)
-	if organizer != "" {
-		descriptionParts = append(descriptionParts, "Хакатон от "+organizer+".")
+	description := cleanHTML(raw.Description)
+	if description == "" {
+		description = cleanHTML(raw.Tagline)
 	}
-
-	description := strings.Join(descriptionParts, " ")
 
 	fingerprintInput := strings.Join([]string{
 		sourceEventID(raw.ID), title, raw.SubmissionPeriodDates, raw.OpenState,

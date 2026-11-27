@@ -35,9 +35,10 @@ const labels: Record<string, string> = {
   closed: "Закрыта",
   recruiting: "Идёт набор",
   finalized: "Состав подтверждён",
-  cancelled: "Отменена",
+  cancelled: "Команда расформирована",
+  team_cancelled: "Команда расформирована",
+  event_ended: "Мероприятие завершилось",
   active: "Опубликована",
-  draft: "Черновик",
   queued: "В очереди",
   running: "Импортируется",
   completed: "Завершён",
@@ -57,7 +58,7 @@ const date = (v?: string) =>
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-      })
+      }) + " (UTC+3)"
     : "Уточняется";
 function eventDate(e: Row) {
   return e.start_precision === "month" && e.start_at
@@ -81,9 +82,19 @@ function Field({
   type = "text",
   value,
   required = true,
+  error,
+  onChange,
+  onBlur,
+  min,
+  max,
 }: {
   name: string;
   label: string;
+  min?: string;
+  max?: string;
+  onBlur?: (value: string) => void;
+  error?: string;
+  onChange?: () => void;
   type?: string;
   value?: string;
   required?: boolean;
@@ -91,7 +102,23 @@ function Field({
   return (
     <label>
       {label}
-      <input name={name} type={type} defaultValue={value} required={required} />
+      <input
+        name={name}
+        type={type}
+        defaultValue={value}
+        min={min}
+        max={max}
+        required={required}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+        onChange={onChange}
+        onBlur={(e) => onBlur?.(e.currentTarget.value)}
+      />
+      {error && (
+        <small className="field-error" role="alert" id={`${name}-error`}>
+          {error}
+        </small>
+      )}
     </label>
   );
 }
@@ -159,10 +186,16 @@ function SkillPicker({
   options,
   value = [],
   onChange,
+  single = false,
+  showHint = true,
+  placeholder = "Найдите вариант по названию",
 }: {
   name: string;
   label: string;
   options: string[];
+  single?: boolean;
+  showHint?: boolean;
+  placeholder?: string;
   value?: string[];
   onChange?: (v: string[]) => void;
 }) {
@@ -229,7 +262,7 @@ function SkillPicker({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Например, React или Python"
+              placeholder={placeholder}
               onKeyDown={(e) => {
                 if (e.key === "Enter") e.preventDefault();
               }}
@@ -242,11 +275,14 @@ function SkillPicker({
                 className="skill-option"
                 key={v}
                 onClick={() => {
-                  const next = [...selected, v];
+                  const next = single ? [v] : [...selected, v];
                   setSelected(next);
                   onChange?.(next);
                   setQuery("");
-                  searchRef.current?.focus();
+                  if (single) {
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                  } else searchRef.current?.focus();
                 }}
               >
                 {v}
@@ -259,11 +295,13 @@ function SkillPicker({
           )}
         </div>
       )}
-      <small>
-        {selected.length
-          ? `Выбрано: ${selected.length}`
-          : "Выберите один или несколько вариантов из списка"}
-      </small>
+      {showHint && selected.length === 0 && (
+        <small>
+          {single
+            ? "Выберите один вариант из списка"
+            : "Выберите один или несколько вариантов из списка"}
+        </small>
+      )}
     </fieldset>
   );
 }
@@ -289,13 +327,34 @@ function PendingCount({ count }: { count: number }) {
 function TeamNav() {
   const { value } = useLoad("/me/teams", true);
   return (
-    <a href="/me/teams">
+    <a
+      href="/me/teams"
+      className={location.pathname === "/me/teams" ? "nav-active" : ""}
+      aria-current={location.pathname === "/me/teams" ? "page" : undefined}
+    >
       Мои команды{" "}
       <PendingCount
         count={
           value?.reduce((n: number, t: Row) => n + (t.pending_count ?? 0), 0) ??
           0
         }
+      />
+    </a>
+  );
+}
+function ApplicationNav() {
+  const { value } = useLoad("/me/applications", true);
+  return (
+    <a
+      href="/me/applications"
+      className={location.pathname === "/me/applications" ? "nav-active" : ""}
+      aria-current={
+        location.pathname === "/me/applications" ? "page" : undefined
+      }
+    >
+      Заявки{" "}
+      <PendingCount
+        count={value?.filter((a: Row) => a.status === "offered").length ?? 0}
       />
     </a>
   );
@@ -316,43 +375,42 @@ function Countdown({ until }: { until: string }) {
       data-testid="reservation-countdown"
     >
       {seconds === 0
-        ? "Резерв истёк"
+        ? "Приглашение истекло"
         : `Осталось ${Math.floor(seconds / 3600)} ч ${Math.floor(seconds / 60) % 60} мин ${seconds % 60} сек`}
     </span>
   );
 }
-function Freshness({ event }: { event: Row }) {
-  const v = event.last_seen_at;
-  const hours =
-    v && !v.startsWith("0001-")
-      ? Math.max(0, Math.floor((Date.now() - new Date(v).getTime()) / 3600000))
-      : null;
+function Toast({ message, close }: { message: string; close: () => void }) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    const timer = setTimeout(() => closeRef.current(), 3500);
+    return () => clearTimeout(timer);
+  }, [message]);
   return (
-    <small
-      className={`freshness ${hours === null || hours >= 48 ? "stale" : "fresh"}`}
-      title={`Последнее наблюдение: ${date(v)} МСК`}
-    >
-      {hours === null
-        ? "Свежесть не подтверждена"
-        : hours < 1
-          ? "Проверено менее часа назад"
-          : hours < 48
-            ? `Проверено ${hours} ч назад`
-            : `Данные старше ${Math.floor(hours / 24)} дн.`}
-    </small>
+    <div className="toast" role="status">
+      <span aria-hidden="true">✓</span>
+      <span>{message}</span>
+      <button type="button" aria-label="Закрыть уведомление" onClick={close}>
+        ×
+      </button>
+    </div>
   );
 }
-
 function Form({
   children,
   submit,
   title,
   button = "Сохранить",
+  className = "",
+  actions,
 }: {
   children?: ReactNode;
   submit: (f: FormData) => Promise<unknown>;
   title?: string;
   button?: string;
+  className?: string;
+  actions?: ReactNode;
 }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
@@ -364,8 +422,8 @@ function Form({
     setError("");
     setSuccess(false);
     try {
-      await submit(f);
-      setSuccess(true);
+      const result = await submit(f);
+      setSuccess(result !== false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Ошибка");
     } finally {
@@ -373,7 +431,7 @@ function Form({
     }
   }
   return (
-    <form className="form-panel" onSubmit={handle}>
+    <form className={`form-panel ${className}`} onSubmit={handle}>
       {title && <h2>{title}</h2>}
       {children}
       {error && (
@@ -381,12 +439,11 @@ function Form({
           {error}
         </p>
       )}
-      {success && (
-        <p className="success" role="status">
-          Готово
-        </p>
-      )}
-      <button disabled={busy}>{busy ? "Сохраняем…" : button}</button>
+      {success && <Toast message="Готово" close={() => setSuccess(false)} />}
+      <div className="form-actions">
+        <button disabled={busy}>{busy ? "Сохраняем…" : button}</button>
+        {actions}
+      </div>
     </form>
   );
 }
@@ -481,20 +538,52 @@ export default function Prototype() {
         К содержимому
       </a>
       <header className="site-header">
-        <a className="logo" href="/">
-          mee<span>team</span>
-          <i>●</i>
-        </a>
+        {path === "/" ? (
+          <span className="logo">
+            mee<span>team</span>
+            <i>●</i>
+          </span>
+        ) : (
+          <a className="logo" href="/">
+            mee<span>team</span>
+            <i>●</i>
+          </a>
+        )}
         <nav aria-label="Основная навигация">
-          <a href="/">Хакатоны</a>
+          <a
+            href="/"
+            className={
+              path === "/" || path.startsWith("/events/") ? "nav-active" : ""
+            }
+            aria-current={path === "/" ? "page" : undefined}
+          >
+            Хакатоны
+          </a>
           {user && (
             <>
               <TeamNav />
-              <a href="/me/applications">Заявки</a>
-              <a href="/me/profile">Профиль</a>
+              <ApplicationNav />
+              <a
+                href="/me/profile"
+                className={
+                  path === "/me/profile" || path.startsWith("/profiles/")
+                    ? "nav-active"
+                    : ""
+                }
+                aria-current={path === "/me/profile" ? "page" : undefined}
+              >
+                Профиль
+              </a>
             </>
           )}
-          {user?.role === "admin" && <a href="/admin">Администратор</a>}
+          {user?.role === "admin" && (
+            <a
+              href="/admin"
+              className={path.startsWith("/admin") ? "nav-active" : ""}
+            >
+              Администратор
+            </a>
+          )}
           {user ? (
             <Button
               run={async () => {
@@ -618,12 +707,14 @@ function useLoad(path: string, poll = false) {
   const [value, setValue] = useState<any>(null);
   const [error, setError] = useState("");
   const load = () =>
-    api(path)
-      .then((v) => {
-        setValue(v);
-        setError("");
-      })
-      .catch((e) => setError(e.message));
+    path
+      ? api(path)
+          .then((v) => {
+            setValue(v);
+            setError("");
+          })
+          .catch((e) => setError(e.message))
+      : Promise.resolve();
   useEffect(() => {
     void load();
     if (!poll) return;
@@ -652,14 +743,47 @@ function createTeamHref(user: Row | null, event?: string) {
 }
 function Catalog({ user }: { user: Row | null }) {
   const params = new URLSearchParams(location.search);
-  const offset = Number(params.get("offset") ?? 0);
-  const { value, error } = useLoad(`/events?${params.toString()}`);
+  const requestedLimit = Number(params.get("limit") ?? 24);
+  const pageSize =
+    Number.isInteger(requestedLimit) &&
+    requestedLimit >= 1 &&
+    requestedLimit <= 100
+      ? requestedLimit
+      : 24;
+  const requestedOffset = Number(params.get("offset") ?? 0);
+  const offset = Number.isFinite(requestedOffset)
+    ? Math.floor(Math.max(0, requestedOffset) / pageSize) * pageSize
+    : 0;
+  const query = new URLSearchParams(params);
+  query.set("limit", String(pageSize));
+  query.set("offset", String(offset));
+  const { value, error } = useLoad(`/events?${query.toString()}`, true);
   const { value: facets } = useLoad("/event-filters");
+  const totalPages = value ? Math.ceil(value.count / pageSize) : 0;
+  const currentPage = Math.floor(offset / pageSize) + 1;
+  const pageNumbers = [
+    ...new Set([
+      1,
+      currentPage - 2,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      currentPage + 2,
+      totalPages,
+    ]),
+  ]
+    .filter((n) => n >= 1 && n <= totalPages)
+    .sort((a, b) => a - b);
   function page(n: number) {
     const p = new URLSearchParams(location.search);
-    p.set("offset", String(n));
-    return `/?${p}`;
+    p.set("limit", String(pageSize));
+    p.set("offset", String((n - 1) * pageSize));
+    return `/?${p}#catalog`;
   }
+  useEffect(() => {
+    if (value?.count > 0 && offset >= value.count)
+      location.replace(page(totalPages));
+  }, [value?.count, offset, pageSize]);
   return (
     <>
       <section className="hero-new">
@@ -673,9 +797,6 @@ function Catalog({ user }: { user: Row | null }) {
             Находите внешние хакатоны, объединяйте навыки
             <br />и собирайте людей, с которыми хочется создавать.
           </p>
-          <a className="primary-link" href="#catalog">
-            Выбрать хакатон ↘
-          </a>
         </div>
         <div className="hero-art" aria-hidden="true">
           <div className="orbit orbit-one" />
@@ -713,7 +834,7 @@ function Catalog({ user }: { user: Row | null }) {
             </a>
           </div>
         </div>
-        <form className="catalog-filters" action="/">
+        <form className="catalog-filters" action="/#catalog">
           <label className="wide-filter">
             Название или описание
             <input
@@ -722,49 +843,75 @@ function Catalog({ user }: { user: Row | null }) {
               defaultValue={params.get("q") ?? ""}
             />
           </label>
-          <label>
-            Формат
-            <select name="format" defaultValue={params.get("format") ?? ""}>
-              <option value="">Все форматы</option>
-              <option value="online">Онлайн</option>
-              <option value="offline">Офлайн</option>
-              <option value="hybrid">Гибрид</option>
-            </select>
-          </label>
-          <label>
-            Тема
-            <select name="tag" defaultValue={params.get("tag") ?? ""}>
-              <option value="">Все темы</option>
-              {facets?.tags.map((t: Row) => (
-                <option key={t.tag} value={t.tag}>
-                  {t.tag} ({t.count})
-                </option>
-              ))}
-            </select>
-          </label>
-          <Field
-            name="from"
-            label="Начало события — от (МСК)"
-            type="date"
-            value={params.get("from") ?? ""}
-            required={false}
+          <SkillPicker
+            name="format"
+            label="Формат"
+            showHint={false}
+            options={["Онлайн", "Офлайн", "Гибрид"]}
+            value={params
+              .getAll("format")
+              .map(
+                (v) =>
+                  ({ online: "Онлайн", offline: "Офлайн", hybrid: "Гибрид" })[
+                    v
+                  ] ?? v,
+              )}
           />
-          <Field
-            name="to"
-            label="Начало события — до (МСК)"
-            type="date"
-            value={params.get("to") ?? ""}
-            required={false}
-          />
+          {facets && (
+            <SkillPicker
+              name="tag"
+              label="Темы"
+              showHint={false}
+              options={facets.tags.map((t: Row) => t.tag)}
+              value={params.getAll("tag")}
+            />
+          )}
           <label>
-            Свежесть карточки
+            Порядок событий
             <select
-              name="freshness"
-              defaultValue={params.get("freshness") ?? ""}
+              name="sort"
+              defaultValue={params.get("sort") || "registration_end"}
             >
-              <option value="">Любая</option>
-              <option value="fresh">Проверены за 48 часов</option>
-              <option value="stale">Требуют обновления</option>
+              <option value="registration_end">
+                Скоро закончится регистрация
+              </option>
+              <option value="newest">Сначала новые — начало регистрации</option>
+              <option value="prize">Призовой фонд — по убыванию</option>
+              <option value="teams">Больше команд</option>
+            </select>
+            <small>
+              Если начало регистрации неизвестно, для новых событий учитывается
+              дата добавления в каталог.
+            </small>
+          </label>
+          <label>
+            Валюта призов
+            <select name="currency" defaultValue={params.get("currency") || ""}>
+              <option value="">Все валюты</option>
+              <option value="RUB">Рубли</option>
+              <option value="USD">Доллары США</option>
+              <option value="EUR">Евро</option>
+              <option value="INR">Индийские рупии</option>
+            </select>
+            <small>
+              Суммы ранжируются внутри одной валюты. Неизвестные призы — в
+              конце.
+            </small>
+          </label>
+          <label>
+            Хакатонов на странице
+            <select
+              name="limit"
+              defaultValue={pageSize}
+              onChange={(e) => e.currentTarget.form?.requestSubmit()}
+            >
+              {[...new Set([12, 24, 48, 96, pageSize])]
+                .sort((a, b) => a - b)
+                .map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
             </select>
           </label>
           <label className="checkbox filter-check">
@@ -783,11 +930,6 @@ function Catalog({ user }: { user: Row | null }) {
             </a>
           </div>
         </form>
-        <p className="filter-note">
-          При выборе периода события с неизвестной датой начала не показываются.
-          Свежесть карточки не гарантирует наличие свободных мест у
-          организатора.
-        </p>
         <ErrorLine error={error} />
         {!value && !error && <p>Загружаем события…</p>}
         <div className="cards">
@@ -807,42 +949,25 @@ function Catalog({ user }: { user: Row | null }) {
                         ? "Гибрид"
                         : "Формат уточняется"}
                 </span>
-                <span>↗</span>
               </div>
               <h3>{e.title}</h3>
-              <p>
-                {e.description?.slice(0, 150) ||
-                  "Откройте событие, чтобы узнать подробности."}
+              <p className="event-description">
+                {e.summary || e.description ||
+                  "Организатор пока не добавил описание хакатона."}
               </p>
               <div className="tags">
                 {e.tags?.slice(0, 3).map((t: string) => (
                   <span key={t}>{t}</span>
                 ))}
               </div>
-              <Freshness event={e} />
+
               {e.open_team_count > 0 && (
                 <span className="recruiting-note">
                   Команд со свободными местами: {e.open_team_count}
                 </span>
               )}
-              <dl className="card-facts">
-                <div>
-                  <dt>Регистрация до</dt>
-                  <dd>{date(e.registration_deadline_at)}</dd>
-                </div>
-                <div>
-                  <dt>Призовой фонд</dt>
-                  <dd>
-                    {e.prize_status === "none"
-                      ? "Не предусмотрен"
-                      : e.prize_pool || "Не указан"}
-                  </dd>
-                </div>
-              </dl>
-              <div className="card-bottom">
-                <span>Начало · {eventDate(e)}</span>
-                <small>Подробнее ↗</small>
-              </div>
+              <EventFacts event={e} />
+              <small className="team-count">Команд: {e.team_count ?? 0}</small>
             </a>
           ))}
         </div>
@@ -852,27 +977,149 @@ function Catalog({ user }: { user: Row | null }) {
             импорта.
           </div>
         )}
-        <div className="pagination">
-          {offset > 0 && <a href={page(Math.max(0, offset - 24))}>← Назад</a>}
-          {value && offset + 24 < value.count && (
-            <a href={page(offset + 24)}>Далее →</a>
-          )}
-        </div>
+        {value?.count > 0 && currentPage <= totalPages && (
+          <div className="catalog-pagination-wrap">
+            <nav
+              className="pagination catalog-pagination"
+              aria-label="Страницы хакатонов"
+            >
+              {currentPage > 1 ? (
+                <a
+                  className="page-direction"
+                  href={page(currentPage - 1)}
+                  aria-label="Предыдущая страница"
+                >
+                  ← Назад
+                </a>
+              ) : (
+                <span
+                  className="page-direction page-disabled"
+                  aria-disabled="true"
+                >
+                  ← Назад
+                </span>
+              )}
+              <div className="page-numbers">
+                {pageNumbers.map((n, index) => (
+                  <span className="pagination-entry" key={n}>
+                    {index > 0 && n - pageNumbers[index - 1] > 1 && (
+                      <span className="page-gap" aria-hidden="true">
+                        …
+                      </span>
+                    )}
+                    {n === currentPage ? (
+                      <span
+                        className="page-number page-current"
+                        aria-current="page"
+                        aria-label={`Страница ${n}, текущая`}
+                      >
+                        {n}
+                      </span>
+                    ) : (
+                      <a
+                        className="page-number"
+                        href={page(n)}
+                        aria-label={`Страница ${n}`}
+                      >
+                        {n}
+                      </a>
+                    )}
+                  </span>
+                ))}
+              </div>
+              {currentPage < totalPages ? (
+                <a
+                  className="page-direction"
+                  href={page(currentPage + 1)}
+                  aria-label="Следующая страница"
+                >
+                  Далее →
+                </a>
+              ) : (
+                <span
+                  className="page-direction page-disabled"
+                  aria-disabled="true"
+                >
+                  Далее →
+                </span>
+              )}
+            </nav>
+            <p className="pagination-summary">
+              {offset + 1}–{Math.min(offset + pageSize, value.count)} из{" "}
+              {value.count} · Страница {currentPage} из {totalPages}
+            </p>
+          </div>
+        )}
       </section>
     </>
   );
 }
+function EventFacts({ event: e }: { event: Row }) {
+  const start = e.registration_start_at;
+  const end = e.end_at;
+  const duration =
+    start && end && new Date(end) >= new Date(start)
+      ? Math.max(
+          1,
+          Math.ceil(
+            (new Date(end).getTime() - new Date(start).getTime()) / 86400000,
+          ),
+        )
+      : null;
+  return (
+    <dl className="card-facts event-facts">
+      <div>
+        <dt>Начало регистрации</dt>
+        <dd>{date(start)}</dd>
+      </div>
+      <div>
+        <dt>Окончание регистрации</dt>
+        <dd>{date(e.registration_deadline_at)}</dd>
+      </div>
+      <div>
+        <dt>Длительность</dt>
+        <dd>{duration ? `${duration} дн.` : "Уточняется"}</dd>
+      </div>
+      <div>
+        <dt>Призовой фонд</dt>
+        <dd>
+          {e.prize_status === "none"
+            ? "Не предусмотрен"
+            : e.prize_pool || "Не указан"}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+function passwordHint(value: string) {
+  if (Array.from(value).length < 10)
+    return "Пароль слишком короткий. Используйте не меньше 10 символов.";
+  if (new TextEncoder().encode(value).length > 72)
+    return "Пароль слишком длинный. Сократите его или используйте латинские буквы.";
+  return "";
+}
 function Auth({ path, dict }: { path: string; dict: Row }) {
   const register = path === "/register";
+  const [passwordError, setPasswordError] = useState("");
+  const [repeatError, setRepeatError] = useState("");
   return (
     <Form
       title={register ? "Начнём знакомство" : "С возвращением"}
       button={register ? "Создать аккаунт" : "Войти"}
       submit={async (f) => {
+        const password = text(f, "password");
+        setPasswordError("");
+        setRepeatError("");
+        if (register && passwordHint(password)) {
+          setPasswordError(passwordHint(password));
+          return false;
+        }
+        if (register && password !== text(f, "repeat")) {
+          setRepeatError("Пароли различаются. Введите тот же пароль ещё раз.");
+          return false;
+        }
         if (register && !f.getAll("skills").length)
           throw new Error("Добавьте хотя бы один навык");
-        if (register && text(f, "password") !== text(f, "repeat"))
-          throw new Error("Пароли не совпадают");
         await api(
           register ? "/auth/register" : "/auth/login",
           register
@@ -906,10 +1153,31 @@ function Auth({ path, dict }: { path: string; dict: Row }) {
           писем не требуются.
         </small>
       )}
-      <Field name="password" label="Пароль (от 10 символов)" type="password" />
+      <Field
+        name="password"
+        label="Пароль"
+        type="password"
+        error={passwordError}
+        onChange={() => setPasswordError("")}
+        onBlur={(value) =>
+          register && value && setPasswordError(passwordHint(value))
+        }
+      />
+      {register && (
+        <small>
+          Не меньше 10 символов. Для длинного пароля используйте латинские
+          буквы, цифры и знаки.
+        </small>
+      )}
       {register && (
         <>
-          <Field name="repeat" label="Повтор пароля" type="password" />
+          <Field
+            name="repeat"
+            label="Повтор пароля"
+            type="password"
+            error={repeatError}
+            onChange={() => setRepeatError("")}
+          />
           <label className="checkbox">
             <input name="consent" type="checkbox" required />Я согласен с
             правилами сервиса: достоверные сведения, уважительное общение.
@@ -929,8 +1197,89 @@ function Auth({ path, dict }: { path: string; dict: Row }) {
     </Form>
   );
 }
+function ProfileAvatar({ p }: { p: Row }) {
+  return p.has_avatar ? (
+    <img
+      className="avatar"
+      src={`/api/profiles/${p.id}/avatar?v=${p.avatar_version ?? ""}`}
+      alt={`Аватар ${p.name}`}
+    />
+  ) : (
+    <span className="avatar avatar-placeholder" aria-hidden="true">
+      {p.name?.slice(0, 1)}
+    </span>
+  );
+}
+function ChangePhoto({ uploaded }: { uploaded: () => Promise<unknown> }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  return (
+    <div className="change-photo">
+      <input
+        ref={input}
+        className="sr-only"
+        type="file"
+        accept="image/png,image/jpeg"
+        aria-label="Выбрать фото профиля"
+        tabIndex={-1}
+        onChange={async (e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = "";
+          if (!file) return;
+          setError("");
+          setSuccess(false);
+          if (
+            !["image/png", "image/jpeg"].includes(file.type) ||
+            file.size > 512 * 1024
+          ) {
+            setError("Выберите PNG или JPEG размером до 512 КБ.");
+            return;
+          }
+          setBusy(true);
+          try {
+            const response = await fetch("/api/me/avatar", {
+              method: "POST",
+              headers: { "X-CSRF-Token": csrf },
+              body: file,
+            });
+            if (!response.ok) throw new Error((await response.json()).message);
+            await uploaded();
+            setSuccess(true);
+          } catch (e) {
+            setError(
+              e instanceof Error
+                ? e.message
+                : "Не удалось загрузить фото. Попробуйте ещё раз.",
+            );
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+      <button
+        type="button"
+        className="secondary change-photo-button"
+        disabled={busy}
+        onClick={() => input.current?.click()}
+      >
+        {busy ? "Загружаем…" : "Изменить фото"}
+      </button>
+      {error && (
+        <small className="field-error" role="alert">
+          {error}
+        </small>
+      )}
+      {success && (
+        <Toast message="Фото обновлено" close={() => setSuccess(false)} />
+      )}
+    </div>
+  );
+}
 function Profile({ dict }: { dict: Row }) {
-  const { value: p, error } = useLoad("/me/profile");
+  const { value: p, error, load } = useLoad("/me/profile");
+  const [avatarVersion, setAvatarVersion] = useState(0);
   return (
     <>
       <h1>Ваш профиль</h1>
@@ -939,20 +1288,32 @@ function Profile({ dict }: { dict: Row }) {
       </p>
       <ErrorLine error={error} />
       {p && (
-        <div className="two-columns">
+        <>
           <Form
-            title="О вас"
+            className="profile-form"
             submit={async (f) => {
               await api(
                 "/me/profile",
                 { ...data(f), skills: f.getAll("skills") },
                 "PUT",
               );
+              await load();
               if (new URLSearchParams(location.search).has("next"))
                 location.href = safeNext();
             }}
           >
-            <Field name="name" label="Имя" value={p.name} />
+            <div className="profile-identity">
+              <div className="profile-photo">
+                <ProfileAvatar p={{ ...p, avatar_version: avatarVersion }} />
+                <ChangePhoto
+                  uploaded={async () => {
+                    setAvatarVersion(Date.now());
+                    await load();
+                  }}
+                />
+              </div>
+              <Field name="name" label="Имя" value={p.name} />
+            </div>
             <Select
               name="skills"
               label="Навыки"
@@ -960,135 +1321,142 @@ function Profile({ dict }: { dict: Row }) {
               value={p.skills}
               multiple
             />
-            <Select
-              name="role"
-              label="Желаемая роль (необязательно)"
-              options={["", ...dict.roles]}
-              value={p.role}
-            />
-            <Area
-              name="experience"
-              label="Опыт (необязательно)"
-              required={false}
-              value={p.experience}
-            />
-            <Area
-              name="description"
-              label="О себе (необязательно)"
-              value={p.description}
-              required={false}
-            />
-            <Field
-              name="contact"
-              label="Контакт (необязательно, не публичный)"
-              required={false}
-              value={p.contact}
-            />
+            <div className="form-columns">
+              <Select
+                name="role"
+                label="Желаемая роль"
+                options={["", ...dict.roles]}
+                value={p.role}
+              />
+              <Field
+                name="contact"
+                label="Контакт — виден после вступления в команду"
+                required={false}
+                value={p.contact}
+              />
+            </div>
+            <div className="form-columns">
+              <Area
+                name="experience"
+                label="Опыт"
+                required={false}
+                value={p.experience}
+              />
+              <Area
+                name="description"
+                label="О себе"
+                required={false}
+                value={p.description}
+              />
+            </div>
           </Form>
-          <div>
-            <Form
-              title="Аватар"
-              submit={async (f) => {
-                const file = f.get("avatar") as File;
-                const response = await fetch("/api/me/avatar", {
-                  method: "POST",
-                  headers: { "X-CSRF-Token": csrf },
-                  body: file,
-                });
-                if (!response.ok)
-                  throw new Error((await response.json()).message);
-              }}
-            >
-              {p.has_avatar ? (
-                <img
-                  className="avatar"
-                  src={`/api/profiles/${p.id}/avatar`}
-                  alt="Аватар"
-                />
-              ) : (
-                <span className="avatar avatar-placeholder">
-                  {p.name?.slice(0, 1)}
-                </span>
-              )}
-              <label>
-                PNG или JPEG, до 512 КБ
-                <input
-                  name="avatar"
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  required
-                />
-              </label>
-            </Form>
-            <p>
-              <a href={`/profiles/${p.id}`}>Посмотреть публичный профиль ↗</a>
-            </p>
-            <Form
-              title="Удалить аккаунт"
-              button="Удалить аккаунт и мои данные"
-              submit={async (f) => {
-                if (
-                  !confirm(
-                    "Удалить аккаунт, профиль, заявки и все сведения о вас? Это действие необратимо.",
-                  )
-                )
-                  throw new Error("Удаление отменено");
-                await api("/me/account", data(f), "DELETE");
-                location.href = "/";
-              }}
-            >
+          <div className="profile-footer-grid">
+            <div className="profile-preview">
+              <h2>Так вас увидит команда</h2>
               <p>
-                Для подтверждения введите пароль. Капитанство перейдёт другому
-                участнику; пустая команда будет удалена.
+                Имя, навыки, опыт и описание доступны в публичном профиле. Email
+                остаётся приватным.
               </p>
-              <Field name="password" label="Текущий пароль" type="password" />
-            </Form>
+              <a
+                className="secondary-link"
+                href={`/profiles/${p.id}?back=${encodeURIComponent("/me/profile")}`}
+              >
+                Посмотреть публичный профиль ↗
+              </a>
+            </div>
+            <section
+              className="account-settings"
+              aria-label="Управление аккаунтом"
+            >
+              <Form
+                title="Удалить аккаунт"
+                button="Удалить аккаунт и мои данные"
+                submit={async (f) => {
+                  if (
+                    !confirm(
+                      "Удалить аккаунт, профиль, заявки и все сведения о вас? Это действие необратимо.",
+                    )
+                  )
+                    throw new Error("Удаление отменено");
+                  await api("/me/account", data(f), "DELETE");
+                  location.href = "/";
+                }}
+              >
+                <p>
+                  Для подтверждения введите пароль. Капитанство перейдёт другому
+                  участнику; пустая команда будет удалена.
+                </p>
+                <Field name="password" label="Текущий пароль" type="password" />
+              </Form>
+            </section>
           </div>
-        </div>
+        </>
       )}
     </>
   );
 }
 function PublicProfile({ id }: { id: string }) {
   const { value: p, error } = useLoad(`/profiles/${id}`);
+  let back = "/";
+  const requestedBack = new URLSearchParams(location.search).get("back");
+  try {
+    const candidate = new URL(
+      requestedBack || document.referrer || "/",
+      location.origin,
+    );
+    if (
+      candidate.origin === location.origin &&
+      candidate.pathname !== location.pathname
+    )
+      back = candidate.pathname + candidate.search + candidate.hash;
+  } catch {
+    /* Keep the catalog fallback for malformed referrers. */
+  }
   return (
     <>
       <ErrorLine error={error} />
       {p && (
-        <article className="detail">
-          {p.has_avatar && (
-            <img
-              className="avatar"
-              src={`/api/profiles/${id}/avatar`}
-              alt="Аватар"
-            />
-          )}
-          <h1>{p.name}</h1>
-          {p.role && <p className="lead">{p.role}</p>}
-          <div className="tags">
-            {p.skills?.map((s: string) => (
-              <span key={s}>{s}</span>
+        <article className="detail public-profile">
+          <a className="profile-back secondary-link" href={back}>
+            ← Назад
+          </a>
+          <div className="profile-identity">
+            <ProfileAvatar p={{ ...p, id }} />
+            <div>
+              <span className="eyebrow">УЧАСТНИК MEETEAM</span>
+              <h1>{p.name}</h1>
+              {p.role && <p className="lead">{p.role}</p>}
+            </div>
+          </div>
+          <div className="tags profile-skills">
+            {p.skills?.map((skill: string) => (
+              <span key={skill}>{skill}</span>
             ))}
           </div>
-          {p.experience && (
-            <>
+          <div className="profile-resume">
+            <section>
               <h2>Опыт</h2>
-              <p>{p.experience}</p>
-            </>
-          )}
-          {p.description && (
-            <>
+              <p className="preserve">
+                {p.experience || "Участник пока не добавил опыт."}
+              </p>
+            </section>
+            <section>
               <h2>О себе</h2>
-              <p>{p.description}</p>
-            </>
-          )}
+              <p className="preserve">
+                {p.description || "Участник пока не рассказал о себе."}
+              </p>
+            </section>
+          </div>
         </article>
       )}
     </>
   );
 }
 function EventPage({ id, user }: { id: string; user: Row | null }) {
-  const { value: e, error } = useLoad(`/events/${encodeURIComponent(id)}`);
+  const { value: e, error } = useLoad(
+    `/events/${encodeURIComponent(id)}`,
+    true,
+  );
   const { value: teams } = useLoad(
     `/events/${encodeURIComponent(id)}/teams`,
     true,
@@ -1114,16 +1482,6 @@ function EventPage({ id, user }: { id: string; user: Row | null }) {
                 {date(e.end_at)}
               </div>
               <div>
-                <small>Регистрация до</small>
-                {date(e.registration_deadline_at)}
-              </div>
-              <div>
-                <small>Призовой фонд</small>
-                {e.prize_status === "none"
-                  ? "Призовой фонд не предусмотрен"
-                  : e.prize_pool || "Призовой фонд не указан"}
-              </div>
-              <div>
                 <small>Организатор</small>
                 {e.organizer &&
                 !/^(nil+l?|null|none|n\/a|undefined|-)$/i.test(
@@ -1133,8 +1491,15 @@ function EventPage({ id, user }: { id: string; user: Row | null }) {
                   : "Организатор уточняется"}
               </div>
             </div>
-            <small>Время указано по Москве (МСК).</small>
-            {e.description && <p className="preserve">{e.description}</p>}
+            <EventFacts event={e} />
+            <small>
+              Время указано по Москве (UTC+3). Длительность — от начала
+              регистрации до окончания приёма работ, если обе даты известны.
+            </small>
+            <p className="preserve">
+              {e.description ||
+                "Организатор пока не добавил описание хакатона. Подробности — на официальной странице."}
+            </p>
             <div className="tags">
               {e.tags?.map((t: string) => (
                 <span key={t}>{t}</span>
@@ -1145,10 +1510,9 @@ function EventPage({ id, user }: { id: string; user: Row | null }) {
                 Официальная страница ↗
               </a>
             </p>
-            <Freshness event={e} />
           </article>
           <div className="section-top">
-            <h2>Команды на событие</h2>
+            <h2>Команды на событие{teams && ` · ${teams.length}`}</h2>
             {e.publication_status === "published" && (
               <a className="primary-link" href={createTeamHref(user, id)}>
                 Создать команду +
@@ -1221,39 +1585,93 @@ function SearchSelect({
   value?: string;
   onChange?: (s: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: MouseEvent) => {
+      if (event.target instanceof Node && !root.current?.contains(event.target))
+        setOpen(false);
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [open]);
+  const choices = options.filter((role) =>
+    role.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+  );
   return (
-    <div className="search-select">
-      <label htmlFor={`${id}-search`}>
-        {label} — поиск
-        <input
-          id={`${id}-search`}
-          type="search"
-          value={query}
-          placeholder="Введите часть названия"
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <label htmlFor={id} className="sr-only">
-        {label}
-      </label>
-      <select
-        id={id}
-        name={name}
-        value={value}
-        required
-        onChange={(e) => onChange?.(e.target.value)}
-      >
-        <option value="">Выберите роль</option>
-        {options
-          .filter(
-            (v) => v === value || v.toLowerCase().includes(query.toLowerCase()),
-          )
-          .map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-      </select>
+    <div
+      ref={root}
+      className="compact-role-picker"
+      role="group"
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          e.preventDefault();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <span className="role-label">{label}</span>
+      <input type="hidden" name={name} value={value || ""} />
+      <div className="role-current">
+        <strong>{value || "Роль не выбрана"}</strong>
+        <button
+          ref={trigger}
+          className="secondary"
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => {
+            setOpen(!open);
+            setQuery("");
+          }}
+        >
+          Сменить роль
+        </button>
+      </div>
+      {open && (
+        <div className="role-popover" id={id}>
+          <label>
+            Поиск роли
+            <input
+              type="search"
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Введите название роли"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+            />
+          </label>
+          <div className="role-options">
+            {choices.map((role) => (
+              <button
+                type="button"
+                key={role}
+                aria-pressed={value === role}
+                onClick={() => {
+                  onChange?.(role);
+                  setOpen(false);
+                  setQuery("");
+                  trigger.current?.focus();
+                }}
+              >
+                {role}
+                {value === role && <span aria-hidden="true">✓</span>}
+              </button>
+            ))}
+          </div>
+          {choices.length === 0 && (
+            <small role="status">Роль не найдена.</small>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1263,6 +1681,7 @@ function Openings({ dict, value = [] }: { dict: Row; value?: Row[] }) {
       .filter((v) => v.status !== "filled")
       .map((v) => ({ ...v, key: v.id })),
   );
+  const [expanded, setExpanded] = useState<string | null>(null);
   function update(key: string, patch: Row) {
     setSeats((v) => v.map((s) => (s.key === key ? { ...s, ...patch } : s)));
   }
@@ -1287,70 +1706,92 @@ function Openings({ dict, value = [] }: { dict: Row; value?: Row[] }) {
       />
       {seats.map((seat, i) => (
         <div className="vacancy-edit" key={seat.key}>
-          <div className="section-top">
-            <strong>Вакансия {i + 1}</strong>
-            {seat.status === "reserved" ? (
-              <span className="badge offered">
-                В резерве · условия сохранены
-              </span>
+          <button
+            type="button"
+            className="vacancy-toggle"
+            aria-expanded={expanded === seat.key}
+            aria-controls={`vacancy-${seat.key}`}
+            onClick={() => setExpanded(expanded === seat.key ? null : seat.key)}
+          >
+            Вакансия {i + 1} — {seat.role || "выберите роль"}
+            <span aria-hidden="true">{expanded === seat.key ? "−" : "+"}</span>
+          </button>
+          <div
+            id={`vacancy-${seat.key}`}
+            hidden={expanded !== seat.key}
+            className="vacancy-edit-body"
+          >
+            <div className="section-top">
+              <strong>Вакансия {i + 1}</strong>
+              {seat.invitation_count > 0 ? (
+                <span className="badge offered">
+                  Есть приглашения · условия сохранены
+                </span>
+              ) : (
+                <button
+                  className="secondary"
+                  type="button"
+                  aria-label={`Удалить вакансию ${i + 1}`}
+                  onClick={() =>
+                    setSeats(seats.filter((v) => v.key !== seat.key))
+                  }
+                >
+                  Удалить
+                </button>
+              )}
+            </div>
+            {seat.invitation_count > 0 ? (
+              <>
+                <strong>{seat.role}</strong>
+                {seat.tasks && <p>{seat.tasks}</p>}
+                <div className="tags">
+                  {seat.skills?.map((v: string) => (
+                    <span key={v}>{v}</span>
+                  ))}
+                </div>
+              </>
             ) : (
-              <button
-                className="secondary"
-                type="button"
-                aria-label={`Удалить вакансию ${i + 1}`}
-                onClick={() =>
-                  setSeats(seats.filter((v) => v.key !== seat.key))
-                }
-              >
-                Удалить
-              </button>
+              <>
+                <SearchSelect
+                  name={`seat-role:${seat.key}`}
+                  label="Роль"
+                  options={dict.roles}
+                  value={seat.role}
+                  onChange={(role) => update(seat.key, { role })}
+                />
+                <label>
+                  Задачи
+                  <textarea
+                    rows={2}
+                    value={seat.tasks ?? ""}
+                    onChange={(e) =>
+                      update(seat.key, { tasks: e.target.value })
+                    }
+                  />
+                </label>
+                <VacancySkills
+                  dict={dict}
+                  seat={seat}
+                  change={(skills) => update(seat.key, { skills })}
+                />
+              </>
             )}
           </div>
-          {seat.status === "reserved" ? (
-            <>
-              <strong>{seat.role}</strong>
-              {seat.tasks && <p>{seat.tasks}</p>}
-              <div className="tags">
-                {seat.skills?.map((v: string) => (
-                  <span key={v}>{v}</span>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <SearchSelect
-                name={`seat-role:${seat.key}`}
-                label="Роль"
-                options={dict.roles}
-                value={seat.role}
-                onChange={(role) => update(seat.key, { role })}
-              />
-              <label>
-                Задачи (необязательно)
-                <textarea
-                  rows={2}
-                  value={seat.tasks ?? ""}
-                  onChange={(e) => update(seat.key, { tasks: e.target.value })}
-                />
-              </label>
-              <VacancySkills
-                dict={dict}
-                seat={seat}
-                change={(skills) => update(seat.key, { skills })}
-              />
-            </>
-          )}
         </div>
       ))}
       <button
         className="secondary"
         type="button"
-        onClick={() =>
-          setSeats([
-            ...seats,
-            { key: crypto.randomUUID(), role: "", skills: [] },
-          ])
-        }
+        onClick={() => {
+          const invalid = seats.find((v) => !v.role);
+          if (invalid) {
+            setExpanded(invalid.key);
+            return;
+          }
+          const key = crypto.randomUUID();
+          setSeats([...seats, { key, role: "", skills: [] }]);
+          setExpanded(key);
+        }}
       >
         + Добавить вакансию
       </button>
@@ -1369,7 +1810,8 @@ function VacancySkills({
   return (
     <SkillPicker
       name={`seat-skills:${seat.key}`}
-      label="Желаемые навыки (необязательно)"
+      label="Желаемые навыки"
+      showHint={false}
       options={dict.skills}
       value={seat.skills}
       onChange={change}
@@ -1396,9 +1838,61 @@ function SelectedEvent({ id }: { id: string }) {
     </div>
   );
 }
+function RecruitmentDeadline({
+  eventID,
+  value,
+}: {
+  eventID: string;
+  value?: string;
+}) {
+  const { value: event, error } = useLoad(
+    eventID ? `/events/${encodeURIComponent(eventID)}` : "",
+  );
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const min = localDate(new Date(Math.ceil(now / 60000) * 60000).toISOString());
+  const upper = [event?.registration_deadline_at, event?.end_at]
+    .filter(Boolean)
+    .map((s: string) => new Date(s).getTime());
+  const max = upper.length
+    ? localDate(new Date(Math.min(...upper)).toISOString())
+    : undefined;
+  const initial =
+    value ||
+    new Date(Math.min(Date.now() + 7 * 86400000, ...upper)).toISOString();
+  return (
+    <div>
+      <Field
+        key={`${eventID}:${max ?? "unknown"}`}
+        name="deadline"
+        label="Набор до (ваше местное время)"
+        type="datetime-local"
+        value={localDate(initial)}
+        min={min}
+        max={max}
+      />
+      {eventID && !event && !error && (
+        <small role="status">Проверяем сроки хакатона…</small>
+      )}
+      {event && (
+        <small>
+          {event.registration_deadline_at
+            ? `Не позже окончания регистрации: ${date(event.registration_deadline_at)}`
+            : "Источник не указал срок регистрации. Проверьте его на официальной странице."}
+        </small>
+      )}
+      <ErrorLine error={error} />
+    </div>
+  );
+}
 function NewTeam({ dict }: { dict: Row }) {
-  const [publish, setPublish] = useState(false);
-  const event = new URLSearchParams(location.search).get("event") ?? "";
+  const [event, setEvent] = useState(
+    new URLSearchParams(location.search).get("event") ?? "",
+  );
+  const fixedEvent = new URLSearchParams(location.search).get("event");
   const { value: profile } = useLoad("/me/profile");
   if (!profile) return <p role="status">Загружаем профиль…</p>;
   if (!profile.skills?.length)
@@ -1419,10 +1913,10 @@ function NewTeam({ dict }: { dict: Row }) {
       <h1>Соберите свою команду</h1>
       {event && <SelectedEvent id={event} />}
       <Form
-        button={publish ? "Опубликовать команду" : "Сохранить черновик"}
+        className="team-create-form"
+        button="Создать команду"
         submit={async (f) => {
-          if (f.has("publish") && !text(f, "deadline"))
-            throw new Error("Укажите срок набора");
+          if (!text(f, "deadline")) throw new Error("Укажите срок набора");
           const payload = {
             name: text(f, "name"),
             description: text(f, "description"),
@@ -1433,47 +1927,35 @@ function NewTeam({ dict }: { dict: Row }) {
               ? new Date(text(f, "deadline")).toISOString()
               : new Date(Date.now() + 7 * 86400000).toISOString(),
             vacancies: vacancies(f),
-            publish: f.has("publish"),
             team_allowed: f.has("team_allowed"),
           };
           const result = await api("/teams", payload);
           location.href = `/teams/${result.id}`;
         }}
       >
-        {!event && <EventSelect />}
-        <Field name="name" label="Название" required={publish} />
-        <Area name="description" label="Идея и описание" required={publish} />
-        <Area
-          name="requirements"
-          label="Что важно для участия"
-          required={publish}
-        />
-        <Select
-          name="captain_role"
-          label="Ваша роль в составе"
-          options={dict.roles}
-        />
-        <Field
-          name="deadline"
-          label="Набор до (ваше местное время)"
-          type="datetime-local"
-          value={localDate(new Date(Date.now() + 7 * 86400000).toISOString())}
-          required={publish}
-        />
-        <Openings dict={dict} />
+        <div className="form-columns">
+          <section className="form-section">
+            <h2>О команде</h2>
+            {!fixedEvent && <EventSelect value={event} onChange={setEvent} />}
+            <Field name="name" label="Название" required />
+            <Area name="description" label="Идея и описание" required />
+            <Area name="requirements" label="Что важно для участия" required />
+          </section>
+          <section className="form-section">
+            <h2>Состав и вакансии</h2>
+            <Select
+              name="captain_role"
+              label="Ваша роль в составе"
+              options={dict.roles}
+            />
+            <RecruitmentDeadline key={event} eventID={event} />
+            <Openings dict={dict} />
+          </section>
+        </div>
         <label className="checkbox">
-          <input type="checkbox" name="team_allowed" required={publish} />Я
-          проверил правила: командное участие разрешено, размер состава
-          соответствует условиям
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            name="publish"
-            checked={publish}
-            onChange={(e) => setPublish(e.target.checked)}
-          />
-          Опубликовать сейчас (иначе сохранить черновик)
+          <input type="checkbox" name="team_allowed" required />Я проверил
+          правила: командное участие разрешено, размер состава соответствует
+          условиям
         </label>
       </Form>
     </>
@@ -1510,328 +1992,259 @@ function TeamPage({
                 </button>
               )}
             </div>
-            <h1>{t.name || "Черновик команды"}</h1>
-            <p className="lead preserve">{t.description}</p>
-            {t.requirements && (
-              <>
-                <h2>Что важно для участия</h2>
-                <p className="preserve">{t.requirements}</p>
-              </>
-            )}
-            {frozen && (
-              <p className="notice">
-                Состав подтверждён. Участники, роли и условия набора
-                зафиксированы; можно изменить описание команды.
-              </p>
-            )}
-            {captain && !showEdit && (
-              <TeamApplications id={id} frozen={frozen} />
-            )}
-            <h2>Люди в команде</h2>
-            <div className="members">
-              {t.members.map((m: Row) => (
-                <div className="member" key={m.id}>
-                  <a href={`/profiles/${m.id}`}>
-                    <strong>{m.name}</strong>
-                  </a>
-                  <span>
-                    {m.role}
-                    {m.id === t.captain_id ? " · капитан" : ""}
-                  </span>
-                  {m.contact !== null && m.contact !== undefined && (
-                    <span className="contact">
-                      {m.contact
-                        ? `Связаться: ${m.contact}`
-                        : "Контакт не указан"}
-                    </span>
-                  )}
-                  {captain && showEdit && !frozen && m.id !== user?.id && (
-                    <div className="inline">
-                      <Button
-                        confirmMessage={
-                          "Исключить участника из общего состава?"
-                        }
-                        danger
-                        run={async () => {
-                          await api(`/teams/${id}/members/${m.id}/remove`, {});
-                          await load();
-                        }}
-                      >
-                        Исключить
-                      </Button>
-                      <Button
-                        confirmMessage={"Передать капитанство этому участнику?"}
-                        run={async () => {
-                          await api(`/teams/${id}/transfer`, { user_id: m.id });
-                          location.reload();
-                        }}
-                      >
-                        Передать капитанство
-                      </Button>
-                    </div>
-                  )}
-                  {captain && showEdit && !frozen && m.id === user?.id && (
-                    <Form
-                      button="Сменить роль"
-                      submit={async (f) => {
-                        await api(`/teams/${id}/members/${m.id}/role`, data(f));
-                        await load();
-                      }}
-                    >
-                      <Select
-                        name="role"
-                        label="Роль"
-                        options={dict.roles}
-                        value={m.role}
-                      />
-                    </Form>
-                  )}
-                </div>
-              ))}
-            </div>
-            {member && !captain && !frozen && (
-              <Button
-                confirmMessage={
-                  "Покинуть общий состав команды на всех событиях?"
-                }
-                danger
-                run={async () => {
-                  await api(`/teams/${id}/leave`, {});
-                  location.reload();
-                }}
-              >
-                Покинуть команду
-              </Button>
-            )}
-          </article>
-          {t.events.map((ev: Row) => (
-            <section className="event-part" key={ev.event_id}>
-              <a href={`/events/${encodeURIComponent(ev.event_id)}`}>
-                <h2>{ev.event_title}</h2>
-              </a>
-              {status(ev.status)}
-              <p>Набор до {date(ev.deadline)}</p>
-              {ev.status === "recruiting" &&
-                new Date(ev.deadline).getTime() <= Date.now() && (
+            <h1>{t.name || "Команда"}</h1>
+            <div className="team-summary-grid">
+              <section>
+                <p className="lead preserve">{t.description}</p>
+                {t.requirements && (
+                  <>
+                    <h2>Что важно для участия</h2>
+                    <p className="preserve">{t.requirements}</p>
+                  </>
+                )}
+                {frozen && (
                   <p className="notice">
-                    Срок набора истёк. Новые заявки закрыты; капитан может
-                    рассмотреть ранее поданные.
+                    Состав подтверждён. Участники, роли и условия набора
+                    зафиксированы; можно изменить описание команды.
                   </p>
                 )}
-              {!member &&
-                ev.status === "recruiting" &&
-                ev.openings.every((o: Row) => o.available === 0) && (
-                  <p className="notice">
-                    Свободных мест сейчас нет: они заняты или временно
-                    зарезервированы.
-                  </p>
-                )}
-              {ev.status === "finalized" && (
-                <div className="notice">
-                  <strong>Подтверждённый состав</strong>
-                  {ev.confirmed_roster?.map((m: Row) => (
-                    <p key={m.id}>
-                      {m.name} · {m.role}
-                    </p>
-                  ))}
-                </div>
-              )}
-              <div className="vacancies">
-                {ev.vacancies
-                  ?.filter((v: Row) => v.status !== "filled")
-                  .map((v: Row) => (
-                    <div className="vacancy" key={v.id}>
-                      <div className="section-top">
-                        <strong>{v.role}</strong>
-                        <span
-                          className={`badge ${v.status === "reserved" ? "offered" : "accepted"}`}
-                        >
-                          {frozen || ev.status !== "recruiting"
-                            ? "Набор закрыт"
-                            : v.status === "reserved"
-                              ? "В резерве"
-                              : "Открыта"}
+              </section>
+              <aside>
+                <h2>Люди в команде</h2>
+                <div className="members">
+                  {t.members.map((m: Row) => (
+                    <div className="member" key={m.id}>
+                      <a href={`/profiles/${m.id}`}>
+                        <strong>{m.name}</strong>
+                      </a>
+                      <span>
+                        {m.role}
+                        {m.id === t.captain_id ? " · капитан" : ""}
+                      </span>
+                      {m.contact !== null && m.contact !== undefined && (
+                        <span className="contact">
+                          {m.contact
+                            ? `Связаться: ${m.contact}`
+                            : "Контакт не указан"}
                         </span>
-                      </div>
-                      {v.tasks && <p>{v.tasks}</p>}
-                      {v.skills?.length > 0 && (
-                        <div className="tags">
-                          {v.skills.map((skill: string) => (
-                            <span key={skill}>{skill}</span>
-                          ))}
+                      )}
+                      {captain && showEdit && !frozen && m.id !== user?.id && (
+                        <div className="inline">
+                          <Button
+                            confirmMessage={
+                              "Исключить участника из общего состава?"
+                            }
+                            danger
+                            run={async () => {
+                              await api(
+                                `/teams/${id}/members/${m.id}/remove`,
+                                {},
+                              );
+                              await load();
+                            }}
+                          >
+                            Исключить
+                          </Button>
+                          <Button
+                            confirmMessage={
+                              "Передать капитанство этому участнику?"
+                            }
+                            run={async () => {
+                              await api(`/teams/${id}/transfer`, {
+                                user_id: m.id,
+                              });
+                              location.reload();
+                            }}
+                          >
+                            Передать капитанство
+                          </Button>
                         </div>
+                      )}
+                      {captain && showEdit && !frozen && m.id === user?.id && (
+                        <Form
+                          button="Сменить роль"
+                          submit={async (f) => {
+                            await api(
+                              `/teams/${id}/members/${m.id}/role`,
+                              data(f),
+                            );
+                            await load();
+                          }}
+                        >
+                          <Select
+                            name="role"
+                            label="Роль"
+                            options={dict.roles}
+                            value={m.role}
+                          />
+                        </Form>
                       )}
                     </div>
                   ))}
-              </div>
-              {!member && ev.my_application && (
-                <p className="notice">
-                  Ваша заявка: {labels[ev.my_application.status]}.{" "}
-                  <a href="/me/applications">Открыть мои заявки →</a>
-                </p>
-              )}
-              {captain && showEdit && !frozen && ev.status === "recruiting" && (
-                <>
-                  <Form
-                    title="Настройки набора"
-                    submit={async (f) => {
-                      await api(
-                        `/teams/${id}/events/${encodeURIComponent(ev.event_id)}`,
-                        {
-                          deadline: new Date(text(f, "deadline")).toISOString(),
-                          vacancies: vacancies(f),
-                        },
-                        "PATCH",
-                      );
-                      await load();
-                    }}
-                  >
-                    <Field
-                      name="deadline"
-                      label="Новый срок"
-                      type="datetime-local"
-                      value={localDate(ev.deadline)}
-                    />
-                    <Openings dict={dict} value={ev.vacancies} />
-                  </Form>
-                </>
-              )}
-              {captain && ev.status === "recruiting" && (
-                <>
-                  {" "}
+                </div>
+                {member && !captain && !frozen && (
                   <Button
-                    confirmMessage="Подтвердить состав и закрыть набор без возможности повторного открытия?"
+                    confirmMessage={
+                      "Покинуть общий состав команды на всех событиях?"
+                    }
+                    danger
                     run={async () => {
-                      await api(
-                        `/teams/${id}/events/${encodeURIComponent(ev.event_id)}/finalize`,
-                        {},
-                      );
-                      await load();
+                      await api(`/teams/${id}/leave`, {});
+                      location.reload();
                     }}
                   >
-                    Подтвердить состав
+                    Покинуть команду
                   </Button>
-                </>
-              )}
-              {!member &&
-                !frozen &&
-                !ev.my_application &&
-                ev.status === "recruiting" &&
-                new Date(ev.deadline).getTime() > Date.now() &&
-                ev.openings.some((o: Row) => o.available > 0) && (
-                  <Gate user={user}>
-                    <Form
-                      title="Хочу в команду"
-                      button="Подать заявку"
-                      submit={async (f) => {
-                        await api(`/teams/${id}/applications`, {
-                          event_id: ev.event_id,
-                          roles: f.getAll("roles"),
-                          message: text(f, "message"),
-                        });
-                        await load();
-                      }}
-                    >
-                      <Select
-                        name="roles"
-                        label="Подходящие роли"
-                        multiple
-                        options={ev.openings
-                          .filter((o: Row) => o.available > 0)
-                          .map((o: Row) => o.role)}
-                      />
-                      <Area
-                        name="message"
-                        label="Почему хотите присоединиться?"
-                      />
-                    </Form>
-                  </Gate>
                 )}
-            </section>
-          ))}
+              </aside>
+            </div>
+          </article>
+          {captain && !showEdit && !frozen && (
+            <TeamApplications id={id} frozen={frozen} />
+          )}
+          <div className="team-layout">
+            <div className="team-events">
+              {t.events.map((ev: Row) => (
+                <section className="event-part" key={ev.event_id}>
+                  <a href={`/events/${encodeURIComponent(ev.event_id)}`}>
+                    <h2>{ev.event_title}</h2>
+                  </a>
+                  {status(ev.status)}
+                  {!frozen && <p>Набор до {date(ev.deadline)}</p>}
+                  {ev.status === "recruiting" &&
+                    new Date(ev.deadline).getTime() <= Date.now() && (
+                      <p className="notice">
+                        Срок набора истёк. Новые заявки закрыты; капитан может
+                        рассмотреть ранее поданные.
+                      </p>
+                    )}
+                  {!member &&
+                    ev.status === "recruiting" &&
+                    ev.openings.every((o: Row) => o.available === 0) && (
+                      <p className="notice">
+                        Свободных мест сейчас нет: они заняты участниками
+                        команды.
+                      </p>
+                    )}
+                  {ev.status === "finalized" && (
+                    <div className="notice">
+                      <strong>Подтверждённый состав</strong>
+                      {ev.confirmed_roster?.map((m: Row) => (
+                        <p key={m.id}>
+                          {m.name} · {m.role}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {!frozen && !showEdit && (
+                    <VacancyGroups
+                      ev={ev}
+                      team={id}
+                      user={user}
+                      member={member}
+                      reload={load}
+                    />
+                  )}
+                  {captain &&
+                    showEdit &&
+                    !frozen &&
+                    ev.status === "recruiting" && (
+                      <>
+                        <Form
+                          className="recruitment-edit-form"
+                          title="Настройки набора"
+                          submit={async (f) => {
+                            await api(
+                              `/teams/${id}/events/${encodeURIComponent(ev.event_id)}`,
+                              {
+                                deadline: new Date(
+                                  text(f, "deadline"),
+                                ).toISOString(),
+                                vacancies: vacancies(f),
+                              },
+                              "PATCH",
+                            );
+                            await load();
+                          }}
+                        >
+                          <RecruitmentDeadline
+                            eventID={ev.event_id}
+                            value={ev.deadline}
+                          />
+                          <Openings dict={dict} value={ev.vacancies} />
+                        </Form>
+                      </>
+                    )}
+                  {captain && ev.status === "recruiting" && (
+                    <>
+                      {" "}
+                      <Button
+                        confirmMessage="Подтвердить состав и закрыть набор без возможности повторного открытия?"
+                        run={async () => {
+                          await api(
+                            `/teams/${id}/events/${encodeURIComponent(ev.event_id)}/finalize`,
+                            {},
+                          );
+                          await load();
+                        }}
+                      >
+                        Подтвердить состав
+                      </Button>
+                    </>
+                  )}
+                </section>
+              ))}
+            </div>
+          </div>
           {captain && (
             <>
               {showEdit && (
                 <>
-                  <Form
-                    title="Карточка команды"
-                    submit={async (f) => {
-                      await api(
-                        `/teams/${id}`,
-                        frozen
-                          ? { description: text(f, "description") }
-                          : { ...data(f), publish: f.has("publish") },
-                        "PATCH",
-                      );
-                      await load();
-                    }}
-                  >
-                    {!frozen && (
-                      <Field name="name" label="Название" value={t.name} />
-                    )}
-                    <Area
-                      name="description"
-                      label="Описание"
-                      value={t.description}
-                    />
-                    {!frozen && (
-                      <Area
-                        name="requirements"
-                        label="Требования"
-                        value={t.requirements}
-                      />
-                    )}
-                    {t.status === "draft" && (
-                      <label className="checkbox">
-                        <input type="checkbox" name="publish" />
-                        Опубликовать
-                      </label>
-                    )}
-                  </Form>
-                  {!frozen && (
+                  <div className="team-edit-columns">
                     <Form
-                      title="Добавить или переназначить событие"
+                      className="team-card-editor"
+                      title="Карточка команды"
                       submit={async (f) => {
-                        await api(`/teams/${id}/events`, {
-                          event_id: text(f, "event_id"),
-                          replace_event_id: text(f, "replace_event_id"),
-                          deadline: new Date(text(f, "deadline")).toISOString(),
-                          vacancies: vacancies(f),
-                          team_allowed: f.has("team_allowed"),
-                        });
+                        await api(
+                          `/teams/${id}`,
+                          frozen
+                            ? { description: text(f, "description") }
+                            : data(f),
+                          "PATCH",
+                        );
                         await load();
                       }}
                     >
-                      <EventSelect />
-                      <label>
-                        Что сделать
-                        <select name="replace_event_id" defaultValue="">
-                          <option value="">Добавить ещё одно событие</option>
-                          {t.events
-                            .filter((ev: Row) => ev.status === "recruiting")
-                            .map((ev: Row) => (
-                              <option key={ev.event_id} value={ev.event_id}>
-                                Переназначить: {ev.event_title}
-                              </option>
-                            ))}
-                        </select>
-                      </label>
-                      <Field
-                        name="deadline"
-                        label="Набор до"
-                        type="datetime-local"
-                      />
-                      <Openings dict={dict} />
-                      <label className="checkbox">
-                        <input type="checkbox" name="team_allowed" required />
-                        Правила допускают командное участие и этот размер
-                        команды
-                      </label>
+                      <div className={frozen ? "" : "form-columns"}>
+                        <section className="form-section">
+                          {!frozen && (
+                            <Field
+                              name="name"
+                              label="Название"
+                              value={t.name}
+                            />
+                          )}
+                          <Area
+                            name="description"
+                            label="Описание"
+                            value={t.description}
+                          />
+                        </section>
+                        {!frozen && (
+                          <section className="form-section">
+                            <Area
+                              name="requirements"
+                              label="Требования"
+                              value={t.requirements}
+                            />
+                          </section>
+                        )}
+                      </div>
                     </Form>
-                  )}
+                  </div>
                 </>
               )}
-              {showEdit && !frozen && (
+              {showEdit && (
                 <Button
                   confirmMessage={
                     "Расформировать команду и закрыть все её наборы?"
@@ -1839,7 +2252,7 @@ function TeamPage({
                   danger
                   run={async () => {
                     await api(`/teams/${id}/cancel`, {});
-                    location.reload();
+                    location.href = "/me/teams";
                   }}
                 >
                   Расформировать команду
@@ -1852,13 +2265,145 @@ function TeamPage({
     </>
   );
 }
+function VacancyGroups({
+  ev,
+  team,
+  user,
+  member,
+  reload,
+}: {
+  ev: Row;
+  team: string;
+  user: Row | null;
+  member: boolean;
+  reload: () => Promise<unknown>;
+}) {
+  const groups = Array.from(
+    new Set<string>(
+      ev.vacancies
+        ?.filter(
+          (v: Row) => !v.id.startsWith("member:") || v.status !== "filled",
+        )
+        .map((v: Row) => v.role) ?? [],
+    ),
+  );
+  return (
+    <div className="vacancies">
+      {groups.map((role) => {
+        const seats = ev.vacancies.filter(
+          (v: Row) =>
+            v.role === role &&
+            (!v.id.startsWith("member:") || v.status !== "filled"),
+        );
+        const available = seats.filter((v: Row) => v.status === "available");
+        return (
+          <details className="vacancy-group" key={role}>
+            <summary>
+              <strong>{role}</strong>
+              <span>
+                {available.length} из {seats.length} свободных мест
+              </span>
+              <i aria-hidden="true">⌄</i>
+            </summary>
+            <div className="vacancy-group-body">
+              {seats.map((v: Row, i: number) => {
+                const mine = ev.my_applications?.find(
+                  (a: Row) =>
+                    a.vacancy_id === v.id &&
+                    ["pending", "offered", "accepted"].includes(a.status),
+                );
+                const canApply =
+                  !member &&
+                  !ev.event_ended &&
+                  !mine &&
+                  ev.status === "recruiting" &&
+                  v.status === "available" &&
+                  new Date(ev.deadline).getTime() > Date.now();
+                return (
+                  <section className="vacancy-place" key={v.id}>
+                    <div className="vacancy-description">
+                      <div>
+                        <h3>
+                          {seats.length > 1 ? `Место ${i + 1}` : "Задачи"}
+                        </h3>
+                        <p>{v.tasks || "Задачи можно обсудить с капитаном."}</p>
+                        <small>
+                          {v.status === "reserved"
+                            ? "Есть приглашения кандидатам"
+                            : v.status === "filled"
+                              ? "Место занято"
+                              : "Место открыто"}
+                        </small>
+                      </div>
+                      <div>
+                        <h3>Желаемые навыки</h3>
+                        <div className="tags">
+                          {v.skills?.length ? (
+                            v.skills.map((skill: string) => (
+                              <span key={skill}>{skill}</span>
+                            ))
+                          ) : (
+                            <small>
+                              Капитан не указал отдельные требования к навыкам.
+                            </small>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    {!member && mine && (
+                      <p className="notice">
+                        Ваша заявка: {labels[mine.status]}.{" "}
+                        <a href="/me/applications">Открыть заявки →</a>
+                      </p>
+                    )}
+                    {canApply && (
+                      <Gate user={user}>
+                        <Form
+                          className="vacancy-application"
+                          button="Подать заявку"
+                          submit={async (f) => {
+                            await api(`/teams/${team}/applications`, {
+                              event_id: ev.event_id,
+                              vacancy_id: v.id,
+                              message: text(f, "message"),
+                            });
+                            await reload();
+                          }}
+                        >
+                          <p>
+                            Отклик на вакансию «{role}»
+                            {seats.length > 1 ? ` · место ${i + 1}` : ""}.
+                            Расскажите о подходящем опыте и вкладе в команду.
+                            Для другой вакансии можно отправить отдельную
+                            заявку.
+                          </p>
+                          <Area name="message" label="Ваш отклик" />
+                        </Form>
+                      </Gate>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          </details>
+        );
+      })}
+    </div>
+  );
+}
 function localDate(s: string) {
   const d = new Date(s);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
 }
-function EventSelect() {
+function EventSelect({
+  value: selected,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   useEffect(() => {
@@ -1882,8 +2427,16 @@ function EventSelect() {
       <ErrorLine error={error} />
       <label>
         Событие
-        <select key={search} name="event_id" required>
+        <select
+          name="event_id"
+          required
+          value={selected}
+          onChange={(e) => onChange(e.target.value)}
+        >
           <option value="">Выберите</option>
+          {selected && !value?.events.some((e: Row) => e.id === selected) && (
+            <option value={selected}>Выбранный хакатон</option>
+          )}
           {value?.events.map((e: Row) => (
             <option value={e.id} key={e.id}>
               {e.title}
@@ -1911,92 +2464,52 @@ function TeamApplications({
   frozen?: boolean;
 }) {
   const { value, error, load } = useLoad(`/teams/${id}/applications`, true);
+  const pending = value?.filter((app: Row) => app.status === "pending") ?? [];
   return (
     <section>
       <div className="section-top">
         <h2>Заявки в команду</h2>
-        <PendingCount
-          count={value?.filter((a: Row) => a.status === "pending").length ?? 0}
-        />
+        <PendingCount count={pending.length} />
       </div>
       <ErrorLine error={error} />
-      {value?.length === 0 && <p>Заявок пока нет.</p>}
-      {value?.map((app: Row) => (
+      {value && pending.length === 0 && <p>Новых заявок пока нет.</p>}
+      {pending.map((app: Row) => (
         <article className="application" key={app.id}>
           <div className="section-top">
             <a href={`/profiles/${app.user_id}`}>{app.profile.name}</a>
-            {app.status === "offered" ? (
-              <span className="badge offered">Ожидает ответа кандидата</span>
-            ) : app.status === "accepted" ? (
-              <span className="badge accepted">В составе команды</span>
-            ) : (
-              status(app.status)
-            )}
+            {status(app.status)}
           </div>
-          <p>{app.message}</p>
+          <h3>Вакансия: {app.vacancy_role}</h3>
+          {app.vacancy_tasks && <p className="preserve">{app.vacancy_tasks}</p>}
+          <p className="preserve">{app.message}</p>
           {app.profile.experience && <p>{app.profile.experience}</p>}
-          <small>
-            {app.roles.join(", ")} · {app.profile.skills?.join(", ")}
-          </small>
-          {app.reason && <p>{app.reason}</p>}
-          {app.status === "pending" && !frozen && (
-            <div className="inline">
-              <Form
-                button="Принять"
-                submit={async (f) => {
-                  const vacancyID = text(f, "vacancy_id");
-                  const seat = app.vacancies?.find(
-                    (v: Row) => v.id === vacancyID,
-                  );
-                  await api(`/applications/${app.id}/offer`, {
-                    role: seat?.role,
-                    vacancy_id: vacancyID,
-                  });
-                  await load();
-                }}
-              >
-                <label>
-                  Вакансия
-                  <select name="vacancy_id" required>
-                    <option value="">Выберите вакансию</option>
-                    {app.vacancies
-                      ?.filter(
-                        (v: Row) =>
-                          v.status === "available" &&
-                          app.roles.includes(v.role),
-                      )
-                      .map((v: Row, index: number) => (
-                        <option key={v.id} value={v.id}>
-                          {v.role}
-                          {v.tasks
-                            ? ` · ${v.tasks.slice(0, 70)}`
-                            : ` · место ${index + 1}`}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <small>
-                  Место резервируется на 48 часов. Участник подтвердит
-                  вступление.
-                </small>
-              </Form>
-              <Button
-                danger
-                run={async () => {
-                  await api(`/applications/${app.id}/reject`, {});
-                  await load();
-                }}
-              >
-                Отклонить
-              </Button>
-            </div>
-          )}
-          {app.status === "offered" && (
-            <p>
-              Ожидаем согласия участника до {date(app.offered_until)}
-              <br />
-              <Countdown until={app.offered_until} />
-            </p>
+          <small>{app.profile.skills?.join(", ")}</small>
+          {!frozen && (
+            <>
+              <div className="inline application-decision-actions">
+                <Button
+                  run={async () => {
+                    await api(`/applications/${app.id}/offer`, {});
+                    await load();
+                  }}
+                >
+                  Принять
+                </Button>
+                <Button
+                  danger
+                  run={async () => {
+                    await api(`/applications/${app.id}/reject`, {});
+                    await load();
+                  }}
+                >
+                  Отклонить
+                </Button>
+              </div>
+              <small>
+                Приглашение действует 48 часов. Можно пригласить нескольких
+                кандидатов: место получит первый подтвердивший вступление.
+              </small>
+            </>
           )}
         </article>
       ))}
@@ -2005,34 +2518,88 @@ function TeamApplications({
 }
 function Applications() {
   const { value, error, load } = useLoad("/me/applications", true);
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(location.search).get("view") === "archive"
+      ? "archive"
+      : "active",
+  );
+  const visible =
+    value?.filter(
+      (app: Row) => Boolean(app.archived) === (tab === "archive"),
+    ) ?? [];
+  function selectTab(next: string) {
+    setTab(next);
+    const url = new URL(location.href);
+    url.searchParams.set("view", next);
+    history.replaceState(null, "", url);
+  }
   return (
     <>
-      <h1>Ваш следующий шаг</h1>
-      <p className="lead">Заявки и предложения от капитанов — в одном месте.</p>
+      <h1>Ваши заявки</h1>
+      <p className="lead">
+        Каждая заявка относится к одной вакансии. Подтверждённое вступление
+        остаётся в активных до окончания события.
+      </p>
+      <div className="tabs" aria-label="Разделы заявок">
+        {[
+          ["active", "Активные"],
+          ["archive", "Архивные"],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            className={tab === key ? "" : "secondary"}
+            aria-pressed={tab === key}
+            onClick={() => selectTab(key)}
+          >
+            {label} (
+            {value?.filter(
+              (a: Row) => Boolean(a.archived) === (key === "archive"),
+            ).length ?? 0}
+            )
+          </button>
+        ))}
+      </div>
       <ErrorLine error={error} />
-      {value?.length === 0 && (
+      {value && visible.length === 0 && (
         <p className="empty">
-          Вы ещё не подавали заявок. <a href="/">Найдите хакатон</a>.
+          {tab === "archive" ? (
+            "Архивных заявок пока нет."
+          ) : (
+            <>
+              Активных заявок пока нет. <a href="/">Найдите хакатон</a>.
+            </>
+          )}
         </p>
       )}
-      {value?.map((app: Row) => (
+      {visible.map((app: Row) => (
         <article className="application" key={app.id}>
           <div className="section-top">
-            <a href={`/teams/${app.team_id}`}>
+            {app.team_url ? (
+              <a href={app.team_url}>
+                <h2>{app.team_name}</h2>
+              </a>
+            ) : (
               <h2>{app.team_name}</h2>
-            </a>
+            )}
             {status(app.status)}
           </div>
-          <p>{app.message}</p>
-          <small>{app.roles.join(", ")}</small>
-          {app.reason && <p>{app.reason}</p>}
-          {app.status === "offered" && (
+          <p>
+            <strong>Вакансия: {app.vacancy_role || app.roles?.[0]}</strong>
+            {app.event_title && <> · {app.event_title}</>}
+          </p>
+          {app.vacancy_tasks && <p>{app.vacancy_tasks}</p>}
+          <p className="preserve">{app.message}</p>
+          {(app.archive_reason || app.reason) && (
+            <p>{app.archive_reason || app.reason}</p>
+          )}
+          {!app.archived && app.status === "offered" && (
             <>
               <p>
-                Место зарезервировано до {date(app.offered_until)} ·{" "}
-                {app.selected_role}
+                Приглашение действует до {date(app.offered_until)}
                 <br />
                 <Countdown until={app.offered_until} />
+                <br />
+                Место получит кандидат, который первым подтвердит вступление.
               </p>
               <Button
                 run={async () => {
@@ -2042,46 +2609,44 @@ function Applications() {
               >
                 Подтвердить вступление
               </Button>
-              <Button
-                run={async () => {
-                  await api(`/applications/${app.id}/decline`, {});
-                  await load();
-                }}
-              >
-                Отказаться
-              </Button>
             </>
           )}
-          {app.status === "pending" && (
-            <>
+          {!app.archived && app.status === "pending" && (
+            <details>
+              <summary>Изменить сообщение</summary>
               <Form
-                title="Изменить заявку"
                 submit={async (f) => {
                   await api(`/applications/${app.id}/edit`, {
-                    roles: f.getAll("roles"),
                     message: text(f, "message"),
                   });
                   await load();
                 }}
               >
-                <Select
-                  name="roles"
-                  label="Роли"
-                  options={app.available_roles ?? app.roles}
-                  value={app.roles}
-                  multiple
-                />
                 <Area name="message" label="Сообщение" value={app.message} />
               </Form>
-              <Button
-                run={async () => {
-                  await api(`/applications/${app.id}/withdraw`, {});
-                  await load();
-                }}
-              >
-                Отозвать заявку
-              </Button>
-            </>
+            </details>
+          )}
+          {app.can_withdraw && (
+            <Button
+              run={async () => {
+                await api(`/applications/${app.id}/withdraw`, {});
+                await load();
+              }}
+            >
+              Отозвать заявку
+            </Button>
+          )}
+          {app.archived && (
+            <Button
+              danger
+              confirmMessage="Удалить эту заявку из вашего архива?"
+              run={async () => {
+                await api(`/applications/${app.id}`, {}, "DELETE");
+                await load();
+              }}
+            >
+              Удалить из архива
+            </Button>
           )}
         </article>
       ))}
@@ -2089,20 +2654,33 @@ function Applications() {
   );
 }
 function Admin() {
-  const [tab, setTab] = useState("imports");
+  const allowed = ["imports", "duplicates", "events", "lab"];
+  const [tab, setTab] = useState(() => {
+    const value = new URLSearchParams(location.search).get("tab") || "imports";
+    return allowed.includes(value) ? value : "imports";
+  });
+  function selectTab(value: string) {
+    setTab(value);
+    const url = new URL(location.href);
+    url.searchParams.set("tab", value);
+    url.searchParams.delete("scope");
+    history.replaceState(null, "", url);
+  }
   return (
     <>
       <h1>Управление каталогом</h1>
-      <div className="tabs">
+      <div className="tabs" aria-label="Разделы администратора">
         {[
           ["imports", "Импорт"],
           ["duplicates", "Похожие события"],
           ["events", "События"],
+          ["lab", "Лаборатория источников"],
         ].map(([key, name]) => (
           <button
             className={tab === key ? "" : "secondary"}
+            aria-pressed={tab === key}
             key={key}
-            onClick={() => setTab(key)}
+            onClick={() => selectTab(key)}
           >
             {name}
           </button>
@@ -2112,6 +2690,8 @@ function Admin() {
         <ImportAdmin />
       ) : tab === "duplicates" ? (
         <DuplicateAdmin />
+      ) : tab === "lab" ? (
+        <SourceLaboratory />
       ) : (
         <EventAdmin />
       )}
@@ -2119,88 +2699,198 @@ function Admin() {
   );
 }
 function ImportAdmin() {
-  const cycles = useLoad("/admin/imports", true);
   const sources = useLoad("/admin/sources", true);
   const runs = useLoad("/admin/import-runs", true);
-  const staged = useLoad("/admin/staged", true);
   return (
     <>
       <div className="section-top">
-        <h2>Параллельный импорт</h2>
+        <h2>Источники каталога</h2>
         <Button
           run={async () => {
             await api("/admin/imports", {});
-            await cycles.load();
+            await sources.load();
           }}
         >
-          Начать полный цикл
+          Обновить все источники
         </Button>
       </div>
       <p>
-        Новые результаты до завершения цикла и проверки дублей видны только
-        здесь. Лента продолжает показывать опубликованные версии.
+        У каждого источника — последний результат, число карточек и причина
+        сбоя. При ошибке сохранённые события остаются в каталоге. Возможные
+        совпадения ждут решения в разделе «Похожие события».
       </p>
-      <ErrorLine error={cycles.error} />
+      <ErrorLine error={sources.error || runs.error} />
       <div className="cards">
-        {sources.value?.map((s: Row) => (
-          <article className="event-card" key={s.id}>
-            <h3>{s.name}</h3>
-            {s.enabled === false ? (
-              <span className="badge">Отключён</span>
-            ) : (
-              status(s.status)
-            )}
-            {s.disabled_reason && <p>{s.disabled_reason}</p>}
-            <p>Последний успех: {date(s.last_success_at)}</p>
-            {s.last_error && <p className="error">{s.last_error}</p>}
-            {s.enabled !== false && (
-              <Button run={() => api("/admin/imports", { source: s.id })}>
-                Обновить источник
-              </Button>
-            )}
-          </article>
-        ))}
+        {sources.value?.map((s: Row) => {
+          const run = runs.value?.find((r: Row) => r.source_id === s.id);
+          const result = run?.data?.result;
+          return (
+            <article className="event-card source-card" key={s.id}>
+              <div className="section-top">
+                <h3>{s.name}</h3>
+                {status(s.status)}
+              </div>
+              <dl className="source-facts">
+                <div>
+                  <dt>Последняя попытка</dt>
+                  <dd>{date(s.last_attempt_at)}</dd>
+                </div>
+                <div>
+                  <dt>Последний успех</dt>
+                  <dd>{date(s.last_success_at)}</dd>
+                </div>
+                <div>
+                  <dt>Принято / отклонено</dt>
+                  <dd>
+                    {result?.valid_count ?? s.valid_count ?? 0} /{" "}
+                    {result?.rejected?.length ?? s.rejected_count ?? 0}
+                  </dd>
+                </div>
+              </dl>
+              {s.last_error && <p className="error">{s.last_error}</p>}
+              {result?.warnings?.length > 0 && (
+                <details>
+                  <summary>Предупреждения ({result.warnings.length})</summary>
+                  <ul>
+                    {result.warnings.map((w: string, i: number) => (
+                      <li key={i}>{w}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              {s.enabled !== false && (
+                <Button
+                  run={async () => {
+                    await api("/admin/imports", { source: s.id });
+                    await sources.load();
+                  }}
+                >
+                  Обновить источник
+                </Button>
+              )}
+            </article>
+          );
+        })}
       </div>
-      <h2>Циклы</h2>
-      {cycles.value?.map((c: Row) => (
-        <p key={c.id}>
-          {status(c.status)} {date(c.created_at)} ·{" "}
-          {c.requested_source || "Все источники"}
+    </>
+  );
+}
+function SourceLaboratory() {
+  const sources = useLoad("/admin/sources");
+  const [report, setReport] = useState<Row | null>(null);
+  return (
+    <>
+      <h2>Лаборатория источников</h2>
+      <p className="lead">
+        Проверьте обработку ошибок и восстановление импорта на изолированных
+        данных.
+      </p>
+      <div className="notice">
+        Эти проверки не изменяют рабочие источники и объявления. HTTP-адаптеры
+        получают локальные тестовые ответы; браузерные источники проверяются на
+        границе адаптера. Это не проверка доступности реального сайта.
+      </div>
+      <div className="form-columns">
+        <Form
+          title="Сценарий проверки"
+          button="Запустить проверку"
+          submit={async (f) => setReport(await api("/admin/lab", data(f)))}
+        >
+          <label>
+            Источник
+            <select name="source_id" required>
+              <option value="">Выберите источник</option>
+              {sources.value?.map((s: Row) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Сценарий
+            <select name="scenario" defaultValue="unavailable">
+              <option value="unavailable">
+                Источник недоступен — HTTP 503
+              </option>
+              <option value="forbidden">Доступ запрещён — HTTP 403</option>
+              <option value="rate_limited">Лимит запросов — HTTP 429</option>
+              <option value="timeout">Тайм-аут ответа</option>
+              <option value="changed_format">Изменился формат ответа</option>
+              <option value="changed_field">
+                Изменилось обязательное поле
+              </option>
+              <option value="invalid_event">Некорректная карточка</option>
+              <option value="empty">Пустой ответ</option>
+              <option value="recovery">Восстановление после сбоя</option>
+            </select>
+          </label>
+        </Form>
+        <section className="lab-result" aria-live="polite">
+          {report ? (
+            <>
+              <h2>
+                {report.passed ? "Проверка пройдена" : "Проверьте результат"}
+              </h2>
+              <p>{report.mode}</p>
+              <p>{report.explanation}</p>
+              <ul className="lab-checks">
+                {report.checks?.map((c: Row) => (
+                  <li key={c.label} className={c.passed ? "success" : "error"}>
+                    {c.passed ? "✓" : "×"} {c.label}
+                  </li>
+                ))}
+              </ul>
+              {report.error && (
+                <p className="notice">Смоделированная ошибка: {report.error}</p>
+              )}
+              <details>
+                <summary>Технический отчёт</summary>
+                <pre>{JSON.stringify(report, null, 2)}</pre>
+              </details>
+            </>
+          ) : (
+            <p className="empty">
+              Выберите источник и тип сбоя. Здесь появятся результат и проверки
+              сохранности данных.
+            </p>
+          )}
+        </section>
+      </div>
+      <details className="lab-custom">
+        <summary>Проверить карточку нового источника</summary>
+        <p>
+          Вставьте JSON нормализованного события нового адаптера. Проверяется
+          контракт, без публикации в каталог.
         </p>
-      ))}
-      <h2>Запуски источников</h2>
-      {runs.value?.map((r: Row) => (
-        <details key={r.id}>
-          <summary>
-            {sources.value?.find((s: Row) => s.id === r.source_id)?.name ||
-              r.source_id}{" "}
-            · {labels[r.status]} ·{" "}
-            {date(r.data?.result?.finished_at ?? r.data?.finished_at)}
-            {` · принято ${r.data?.result?.valid_count ?? r.data?.valid_count ?? 0}, отклонено ${r.data?.result?.rejected?.length ?? r.data?.rejected_count ?? 0}`}
-            {(r.data?.error || r.data?.error_summary) &&
-              ` · ${r.data.error || r.data.error_summary}`}
-            {!r.complete && " · полный обход не подтверждён"}
-          </summary>
-          <p>
-            Технический ID: <code>{r.id}</code>
-          </p>
-          <pre>{JSON.stringify(r.data, null, 2)}</pre>
-        </details>
-      ))}
-      <h2>Промежуточные события</h2>
-      <p>{staged.value?.length ?? 0} карточек (последние 1000)</p>
-      <div className="cards">
-        {staged.value?.map((e: Row) => (
-          <article className="event-card" key={`${e.cycle_id}:${e.id}`}>
-            <small>{e.source_name}</small>
-            <h3>{e.title}</h3>
-            <p>{eventDate(e)}</p>
-            <a href={e.official_url} target="_blank" rel="noreferrer">
-              Первоисточник ↗
-            </a>
-          </article>
-        ))}
-      </div>
+        <Form
+          button="Проверить контракт"
+          submit={async (f) =>
+            setReport(
+              await api("/admin/lab/validate", {
+                event: JSON.parse(text(f, "event")),
+              }),
+            )
+          }
+        >
+          <Area
+            name="event"
+            label="JSON события"
+            value={JSON.stringify(
+              {
+                title: "Новый хакатон",
+                official_url: "https://example.org/hackathon",
+                start_precision: "date",
+              },
+              null,
+              2,
+            )}
+          />
+        </Form>
+      </details>
+      <p>
+        <a href="/admin?tab=events&scope=test">Тестовые объявления →</a>
+      </p>
     </>
   );
 }
@@ -2315,112 +3005,79 @@ function DuplicateAdmin() {
   );
 }
 
-function EventAdmin() {
-  const [scope, setScope] = useState("catalog");
-  const { value, error, load } = useLoad(`/admin/events?scope=${scope}`);
-  const [edit, setEdit] = useState<Row | null>(null);
-  const base = edit ?? {};
+function EventEditor({
+  base,
+  close,
+  saved,
+}: {
+  base: Row;
+  close: () => void;
+  saved: (isTest?: boolean) => Promise<unknown>;
+}) {
   return (
-    <>
-      <h2>События</h2>
-      <div className="tabs" aria-label="Область событий">
-        <button
-          type="button"
-          className={scope === "catalog" ? "" : "secondary"}
-          aria-pressed={scope === "catalog"}
-          onClick={() => {
-            setScope("catalog");
-            setEdit(null);
-          }}
-        >
-          Каталог
+    <Form
+      className="event-editor"
+      title={base.id ? "Редактировать событие" : "Новое событие"}
+      actions={
+        <button type="button" className="secondary" onClick={close}>
+          Отмена
         </button>
-        <button
-          type="button"
-          className={scope === "test" ? "" : "secondary"}
-          aria-pressed={scope === "test"}
-          onClick={() => {
-            setScope("test");
-            setEdit(null);
-          }}
-        >
-          Лаборатория
-        </button>
-      </div>
-      {scope === "test" && (
+      }
+      submit={async (f) => {
+        const fields: Row = {};
+        for (const key of [
+          "title",
+          "description",
+          "organizer",
+          "prize_pool",
+          "prize_status",
+          "official_url",
+          "source_url",
+          "image_url",
+          "start_precision",
+          "format",
+        ])
+          fields[key] = text(f, key);
+        fields.is_test = Boolean(base.is_test || f.has("is_test"));
+        for (const key of [
+          "start_at",
+          "end_at",
+          "registration_start_at",
+          "registration_deadline_at",
+        ])
+          fields[key] = text(f, key)
+            ? new Date(text(f, key)).toISOString()
+            : null;
+        fields.tags = text(f, "tags")
+          .split(",")
+          .map((v) => v.trim())
+          .filter(Boolean);
+        if (base.id)
+          await api(
+            `/admin/events/${encodeURIComponent(base.id)}`,
+            { fields, status: base.is_test ? "hidden" : text(f, "status") },
+            "PATCH",
+          );
+        else await api("/admin/events", fields);
+        await saved(fields.is_test);
+        close();
+      }}
+    >
+      {base.is_test && (
         <p className="notice">
-          Тестовые объявления видны только администраторам. Они сохранены для
-          проверки карточек и не появляются в общей ленте, поиске и списке
-          команд.
+          Тестовое объявление видно только администраторам.
         </p>
       )}
-      <Button run={async () => setEdit({ is_test: scope === "test" })}>
-        {scope === "test" ? "+ Тестовое объявление" : "Добавить вручную"}
-      </Button>
-      <ErrorLine error={error} />
-      {edit && (
-        <Form
-          key={base.id ?? "new"}
-          title={base.id ? "Редактировать событие" : "Новое событие"}
-          submit={async (f) => {
-            const fields: Row = {
-              title: text(f, "title"),
-              description: text(f, "description"),
-              organizer: text(f, "organizer"),
-              prize_pool: text(f, "prize_pool"),
-              prize_status: text(f, "prize_status"),
-              official_url: text(f, "official_url"),
-              source_url: text(f, "source_url"),
-              start_precision: text(f, "start_precision"),
-              format: text(f, "format"),
-              is_test: Boolean(base.is_test),
-            };
-            for (const key of [
-              "start_at",
-              "end_at",
-              "registration_deadline_at",
-            ])
-              fields[key] = text(f, key)
-                ? new Date(text(f, key)).toISOString()
-                : null;
-            fields.image_url = text(f, "image_url");
-            fields.tags = text(f, "tags")
-              .split(",")
-              .map((v) => v.trim())
-              .filter(Boolean);
-            if (base.id)
-              await api(
-                `/admin/events/${encodeURIComponent(base.id)}`,
-                { fields, status: base.is_test ? "hidden" : text(f, "status") },
-                "PATCH",
-              );
-            else {
-              const created = await api("/admin/events", fields);
-              setScope(created.is_test ? "test" : "catalog");
-            }
-            setEdit(null);
-            await load();
-          }}
-        >
-          {base.is_test && (
-            <p className="notice">
-              Лаборатория · доступно только администраторам
-            </p>
-          )}
-          {!edit?.id && scope !== "test" && (
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={Boolean(base.is_test)}
-                onChange={(e) =>
-                  setEdit({ ...base, is_test: e.target.checked })
-                }
-              />
-              Тестовое объявление — только для администратора
-            </label>
-          )}
+      <div className="form-columns">
+        <section className="form-section">
+          <h3>О событии</h3>
           <Field name="title" label="Название" value={base.title} />
-          <Area name="description" label="Описание" value={base.description} />
+          <Area
+            name="description"
+            label="Описание хакатона"
+            value={base.description}
+            required={false}
+          />
           <Field
             name="organizer"
             label="Организатор"
@@ -2428,8 +3085,68 @@ function EventAdmin() {
             required={false}
           />
           <Field
+            name="official_url"
+            label="Официальная ссылка"
+            type="url"
+            value={base.official_url}
+          />
+          <Field
+            name="source_url"
+            label="Ссылка на источник"
+            type="url"
+            value={base.source_url}
+            required={false}
+          />
+          <Field
+            name="image_url"
+            label="Ссылка на изображение"
+            type="url"
+            value={base.image_url}
+            required={false}
+          />
+          <Field
+            name="tags"
+            label="Темы через запятую"
+            value={base.tags?.join(", ")}
+            required={false}
+          />
+        </section>
+        <section className="form-section">
+          <h3>Даты и условия</h3>
+          <p>
+            Вводите время в часовом поясе вашего устройства. В карточке оно
+            отображается в UTC+3.
+          </p>
+          {[
+            ["registration_start_at", "Начало регистрации"],
+            ["registration_deadline_at", "Окончание регистрации"],
+            ["start_at", "Начало хакатона"],
+            ["end_at", "Окончание приёма работ"],
+          ].map(([key, label]) => (
+            <Field
+              key={key}
+              name={key}
+              label={label}
+              type="datetime-local"
+              value={base[key] ? localDate(base[key]) : ""}
+              required={false}
+            />
+          ))}
+          <Select
+            name="start_precision"
+            label="Точность начала хакатона"
+            options={["date", "datetime", "month"]}
+            value={base.start_precision || "date"}
+          />
+          <Select
+            name="format"
+            label="Формат"
+            options={["online", "offline", "hybrid"]}
+            value={base.format || "online"}
+          />
+          <Field
             name="prize_pool"
-            label="Призовой фонд (сумма и валюта или описание)"
+            label="Призовой фонд — сумма и валюта"
             value={base.prize_pool}
             required={false}
           />
@@ -2444,54 +3161,6 @@ function EventAdmin() {
               <option value="none">Не предусмотрен</option>
             </select>
           </label>
-          <Field
-            name="image_url"
-            label="Ссылка на изображение"
-            type="url"
-            value={base.image_url}
-            required={false}
-          />
-          <Field
-            name="tags"
-            label="Темы через запятую"
-            value={base.tags?.join(", ")}
-            required={false}
-          />
-          <Field
-            name="official_url"
-            label="Официальная ссылка"
-            value={base.official_url}
-            type="url"
-          />
-          <Field
-            name="source_url"
-            label="Источник"
-            value={base.source_url}
-            required={false}
-            type="url"
-          />
-          {["start_at", "end_at", "registration_deadline_at"].map((key, i) => (
-            <Field
-              key={key}
-              name={key}
-              label={["Начало", "Окончание", "Регистрация до"][i]}
-              type="datetime-local"
-              value={base[key] ? localDate(base[key]) : ""}
-              required={false}
-            />
-          ))}
-          <Select
-            name="start_precision"
-            label="Точность начала"
-            options={["date", "datetime", "month"]}
-            value={base.start_precision ?? "date"}
-          />
-          <Select
-            name="format"
-            label="Формат"
-            options={["online", "offline", "hybrid"]}
-            value={base.format ?? "online"}
-          />
           {base.id && !base.is_test && (
             <Select
               name="status"
@@ -2500,37 +3169,130 @@ function EventAdmin() {
               value={base.publication_status}
             />
           )}
-        </Form>
+        </section>
+      </div>
+      {!base.id && !base.is_test && (
+        <label className="checkbox">
+          <input type="checkbox" name="is_test" />
+          Тестовое объявление — только для администратора
+        </label>
       )}
-      {value &&
-        !value.some((e: Row) =>
-          scope === "test" ? e.is_test : !e.is_test,
-        ) && (
-          <p className="empty">
-            {scope === "test"
-              ? "Тестовых объявлений пока нет. Создайте первое для проверки карточек."
-              : "Событий пока нет."}
-          </p>
-        )}
-      <div className="cards">
+    </Form>
+  );
+}
+function EventAdmin() {
+  const [scope, setScope] = useState(() =>
+    new URLSearchParams(location.search).get("scope") === "test"
+      ? "test"
+      : "catalog",
+  );
+  const { value, error, load } = useLoad(`/admin/events?scope=${scope}`);
+  const [edit, setEdit] = useState<Row | null>(null);
+  function switchScope(value: string) {
+    setScope(value);
+    setEdit(null);
+    const url = new URL(location.href);
+    url.searchParams.set("scope", value);
+    history.replaceState(null, "", url);
+  }
+  return (
+    <>
+      <div className="section-top">
+        <h2>События</h2>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() =>
+            setEdit(edit && !edit.id ? null : { is_test: scope === "test" })
+          }
+        >
+          {edit && !edit.id
+            ? "Закрыть создание"
+            : scope === "test"
+              ? "+ Тестовое объявление"
+              : "+ Добавить событие"}
+        </button>
+      </div>
+      <div className="tabs" aria-label="Область событий">
+        {[
+          ["catalog", "Каталог"],
+          ["test", "Тестовые объявления"],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={scope === key ? "" : "secondary"}
+            aria-pressed={scope === key}
+            onClick={() => switchScope(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {scope === "test" && (
+        <p className="notice">
+          Эти объявления доступны только администраторам. Для проверки ошибок
+          импорта откройте «Лабораторию источников».
+        </p>
+      )}
+      <ErrorLine error={error} />
+      {edit && !edit.id && (
+        <EventEditor
+          key="new"
+          base={edit}
+          close={() => setEdit(null)}
+          saved={async (isTest) => {
+            if (isTest && scope !== "test") switchScope("test");
+            else await load();
+          }}
+        />
+      )}
+      <div className="admin-events">
         {value
           ?.filter((e: Row) => (scope === "test" ? e.is_test : !e.is_test))
           .map((e: Row) => (
-            <article className="event-card" key={e.id}>
-              {e.is_test ? (
-                <span className="badge">
-                  Лаборатория · только администратор
-                </span>
+            <article
+              className={`event-card admin-event ${edit?.id === e.id ? "is-editing" : ""}`}
+              key={e.id}
+            >
+              <div className="section-top">
+                <div>
+                  <small>{e.source_name || "Добавлено вручную"}</small>
+                  <h3>{e.title}</h3>
+                </div>
+                {e.is_test ? (
+                  <span className="badge">Тестовое объявление</span>
+                ) : (
+                  status(e.publication_status)
+                )}
+              </div>
+              {edit?.id === e.id ? (
+                <EventEditor
+                  base={e}
+                  close={() => setEdit(null)}
+                  saved={async (isTest) => {
+                    if (isTest && scope !== "test") switchScope("test");
+                    else await load();
+                  }}
+                />
               ) : (
-                status(e.publication_status)
+                <>
+                  <p>
+                    {e.description?.slice(0, 200) || "Описание не добавлено"}
+                  </p>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => setEdit(e)}
+                  >
+                    Редактировать
+                  </button>
+                </>
               )}
-              <h3>{e.title}</h3>
-              <p>{eventDate(e)}</p>
-              <small>{e.source_name || "Добавлено вручную"}</small>
-              <Button run={async () => setEdit(e)}>Редактировать</Button>
             </article>
           ))}
       </div>
+      {value?.length === 0 && <p className="empty">Событий пока нет.</p>}
     </>
   );
 }

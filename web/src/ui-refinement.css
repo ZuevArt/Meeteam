@@ -638,5 +638,680 @@ a.event-card:hover {
   text-align: right;
 }
 @media (max-width: 760px) {
-  .hero-art { overflow: clip; }
+  .hero-art {
+    overflow: clip;
+  }
+}
+
+/* Review of 27 November: compact cards, expandable vacancies and balanced forms. */
+.site-header nav {
+  gap: 7px;
+}
+.site-header nav > a {
+  padding: 10px 13px;
+  border-radius: 10px;
+}
+.site-header nav a.nav-active,
+.site-header nav a[aria-current="page"] {
+  background: #527a3d;
+  color: #fff;
+  text-decoration: none;
+}
+.prototype input[aria-invalid="true"] {
+  border-color: #b64135;
+  background: #fff8f6;
+}
+.prototype input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px #f7ded7;
+}
+.prototype .field-error {
+  color: #a73226;
+  font-weight: 500;
+}
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.form-actions .action {
+  margin: 0;
+}
+.form-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.form-columns > *,
+.team-layout > * {
+  min-width: 0;
+}
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.form-section > h2,
+.form-section > h3 {
+  margin-top: 0;
+}
+.team-create-form,
+.event-editor,
+.profile-form {
+  max-width: none;
+}
+.team-edit-columns > .form-panel {
+  max-width: none;
+}
+.recruitment-edit-form {
+  max-width: none;
+}
+.team-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.vacancy-edit {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.prototype .vacancy-toggle {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border: 0;
+  background: #f1f5e8;
+  color: var(--ink);
+  border-radius: 0;
+  width: 100%;
+  padding: 17px;
+}
+.vacancy-edit-body:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 18px;
+}
+.vacancies {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.prototype details.vacancy-group {
+  padding: 0;
+  border-radius: 14px;
+  margin: 0;
+  overflow: hidden;
+}
+.vacancy-group summary {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px;
+  cursor: pointer;
+  list-style: none;
+}
+.vacancy-group summary::-webkit-details-marker {
+  display: none;
+}
+.vacancy-group summary span {
+  color: var(--muted);
+  font-size: 12px;
+  margin-left: auto;
+}
+.vacancy-group summary i {
+  font-style: normal;
+  font-size: 22px;
+  transition: transform 0.15s;
+}
+.vacancy-group[open] summary {
+  background: #f3f6eb;
+  border-bottom: 1px solid var(--line);
+}
+.vacancy-group[open] summary i {
+  transform: rotate(180deg);
+}
+.vacancy-group-body {
+  padding: 20px;
+}
+.vacancy-description {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 18px;
+  margin-bottom: 12px;
+}
+.vacancy-description h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.vacancy-description p {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.vacancy-description .tags {
+  margin-top: 0;
+}
+.vacancy-application {
+  padding: 0;
+  border: 0;
+  margin-bottom: 0;
+  background: transparent;
+  max-width: none;
+}
+.application .application-decision {
+  max-width: 650px;
+}
+.application-decision .form-actions {
+  justify-content: flex-start;
+}
+.application-decision .danger {
+  margin-left: 0;
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+.profile-identity .avatar {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+.profile-identity > label {
+  flex: 1;
+  max-width: 640px;
+}
+.profile-identity h1 {
+  margin: 8px 0;
+  font-size: clamp(26px, 3vw, 42px);
+}
+.profile-identity .lead {
+  margin: 8px 0;
+}
+.profile-skills {
+  margin: 24px 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.profile-resume {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.profile-resume section {
+  min-width: 0;
+}
+.profile-resume section + section {
+  border-left: 1px solid var(--line);
+  padding-left: 32px;
+}
+.profile-resume h2 {
+  font-size: 21px;
+}
+.profile-preview {
+  padding: 20px;
+}
+.account-settings {
+  max-width: 700px;
+}
+.prototype summary {
+  cursor: pointer;
+}
+.card-meta > span:last-child {
+  font-size: 10px;
+}
+.event-description {
+  min-height: 67px;
+}
+.event-facts {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.event-facts div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: baseline;
+}
+.event-facts dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.detail > .event-facts {
+  margin: 25px 0;
+  max-width: 650px;
+}
+.team-count {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.source-facts {
+  display: grid;
+  gap: 12px;
+  font-size: 12px;
+}
+.source-facts dt {
+  color: var(--muted);
+}
+.source-facts dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+}
+.source-card .error {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.admin-events {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 25px 0;
+  align-items: start;
+}
+.admin-event.is-editing {
+  grid-column: 1/-1;
+}
+.admin-event .event-editor {
+  padding: 22px 0 0;
+  border: 0;
+  margin-bottom: 0;
+}
+.admin-event .event-editor p {
+  display: block;
+  overflow: visible;
+  -webkit-line-clamp: unset;
+}
+.admin-event .event-editor h3 {
+  font-size: 18px;
+}
+.lab-result {
+  min-width: 0;
+  margin: 24px 0;
+}
+.lab-checks {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.lab-custom {
+  margin-top: 25px !important;
+}
+.lab-custom .form-panel {
+  max-width: none;
+}
+@media (max-width: 850px) {
+  .form-columns,
+  .team-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .profile-resume,
+  .vacancy-description,
+  .admin-events {
+    grid-template-columns: 1fr;
+  }
+  .profile-resume section + section {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .profile-identity {
+    gap: 14px;
+  }
+  .profile-identity .avatar {
+    width: 64px;
+    height: 64px;
+  }
+  .vacancy-group summary {
+    gap: 10px;
+    padding: 16px;
+    flex-wrap: wrap;
+  }
+  .vacancy-group summary strong {
+    width: 100%;
+  }
+  .vacancy-group summary span {
+    margin-left: 0;
+    flex: 1;
+  }
+  .vacancy-group-body {
+    padding: 16px;
+  }
+  .form-columns {
+    gap: 20px;
+  }
+  .site-header nav > a {
+    padding: 9px 10px;
+  }
+  .form-actions > button {
+    flex: 1;
+  }
+}
+.team-summary-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+.team-summary-grid > * {
+  min-width: 0;
+}
+.team-summary-grid aside {
+  border-left: 1px solid var(--line);
+  padding-left: 30px;
+}
+.team-summary-grid aside > h2 {
+  margin-top: 0;
+  font-size: 21px;
+}
+.team-summary-grid .members {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 850px) {
+  .team-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .team-summary-grid aside {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px 0 0;
+  }
+}
+
+/* Profile controls and compact vacancy roles. */
+.profile-form .profile-identity {
+  align-items: flex-start;
+}
+.profile-form .profile-identity > label {
+  margin-top: 12px;
+}
+.profile-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+.change-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 180px;
+}
+.prototype .change-photo-button {
+  padding: 8px 12px;
+  min-height: 36px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.prototype .change-photo input {
+  width: 1px;
+  min-height: 1px;
+  padding: 0;
+}
+.profile-preview {
+  margin: 24px 0;
+  padding: 0;
+}
+.profile-back {
+  margin-bottom: 26px;
+}
+.account-settings .form-panel {
+  border-color: #e9d6cf;
+}
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  background: #203d32;
+  color: #fff;
+  border: 1px solid #53725a;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #203d3226;
+  max-width: min(420px, calc(100vw - 32px));
+  font-size: 14px;
+}
+.prototype .toast button {
+  background: transparent;
+  color: #fff;
+  border: 0;
+  min-height: 32px;
+  min-width: 32px;
+  padding: 0;
+  margin-left: 12px;
+  font-size: 22px;
+}
+.compact-role-picker {
+  position: relative;
+  min-width: 0;
+}
+.role-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 7px;
+}
+.role-current {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.role-current strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.prototype .role-current button {
+  font-size: 12px;
+  padding: 8px 12px;
+  min-height: 36px;
+  flex: none;
+}
+.role-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 5;
+  width: min(320px, 100%);
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #203d321a;
+}
+.role-options {
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+  overflow-y: auto;
+  gap: 2px;
+  margin-top: 9px;
+}
+.prototype .role-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  background: white;
+  color: var(--ink);
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 10px;
+  min-height: 36px;
+  font-size: 13px;
+}
+.prototype .role-options button:hover,
+.prototype .role-options button[aria-pressed="true"] {
+  background: #edf3df;
+}
+@media (max-width: 600px) {
+  .profile-photo {
+    max-width: 120px;
+  }
+  .profile-form .profile-identity {
+    gap: 14px;
+  }
+  .profile-form .profile-identity > label {
+    margin-top: 0;
+  }
+  .toast {
+    right: 16px;
+    bottom: 16px;
+  }
+}
+
+.profile-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+  margin: 24px 0;
+}
+.profile-footer-grid > * {
+  min-width: 0;
+}
+.profile-footer-grid .profile-preview {
+  margin: 0;
+  padding: 28px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.profile-footer-grid .profile-preview h2 {
+  margin-top: 0;
+}
+.profile-footer-grid .account-settings {
+  max-width: none;
+}
+.profile-footer-grid .form-panel {
+  margin: 0;
+  max-width: none;
+}
+@media (max-width: 850px) {
+  .profile-footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .profile-footer-grid .profile-preview {
+    padding: 22px;
+    border-radius: 14px;
+  }
+}
+
+.catalog-pagination {
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.page-numbers,
+.pagination-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.page-numbers {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.page-number,
+.page-direction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+}
+.prototype a.page-number:hover,
+.prototype a.page-direction:hover {
+  background: #edf3df;
+  text-decoration: none;
+  border-color: #a7bb8a;
+}
+.page-current {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.page-disabled {
+  opacity: 0.45;
+  background: transparent;
+}
+.page-gap {
+  padding: 0 4px;
+  color: var(--muted);
+}
+.pagination-summary {
+  font-size: 12px;
+  text-align: center;
+  margin-bottom: 28px;
+}
+@media (max-width: 600px) {
+  .catalog-pagination {
+    gap: 10px;
+  }
+  .page-numbers {
+    order: -1;
+    width: 100%;
+    gap: 4px;
+  }
+  .pagination-entry {
+    gap: 4px;
+  }
+  .page-number {
+    min-width: 36px;
+    padding: 8px;
+  }
+}
+
+.team-card-editor {
+  max-width: none;
+}
+.application-decision-actions {
+  margin: 18px 0 10px;
+}
+.prototype .application-decision-actions .action:first-child > button {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+.vacancy-place + .vacancy-place {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 24px;
+}
+.vacancy-place .vacancy-description {
+  border-bottom: 0;
+  margin-bottom: 0;
+}
+.badge.team_cancelled,
+.badge.event_ended {
+  background: #f8e6db;
 }

@@ -295,24 +295,15 @@ func TestLastPlaceRaceAndExpiry(t *testing.T) {
 			conflicts++
 		}
 	}
-	if success != 1 || conflicts != 1 {
+	if success != 2 || conflicts != 0 {
 		t.Fatalf("race: %d %d", success, conflicts)
 	}
-	_, _ = f.a.DB.Exec(context.Background(), "UPDATE applications SET offered_until=now()-interval '1 second' WHERE status='offered'")
-	var offered string
-	_ = f.a.DB.QueryRow(context.Background(), "SELECT id FROM applications WHERE status='offered'").Scan(&offered)
-	who := u
-	if offered == b {
-		who = v
-	}
-	if code, _ := f.call(who, "POST", "/applications/"+offered+"/confirm", Row{}); code != 409 {
+	_, _ = f.a.DB.Exec(context.Background(), "UPDATE applications SET offered_until=now()-interval '1 second' WHERE id=$1", a)
+	if code, _ := f.call(u, "POST", "/applications/"+a+"/confirm", Row{}); code != 409 {
 		t.Fatal("expired offer accepted", code)
 	}
-	other := a
-	if offered == a {
-		other = b
-	}
-	f.ok(captain, "POST", "/applications/"+other+"/offer", Row{"role": "Backend"})
+	f.ok(v, "POST", "/applications/"+b+"/confirm", Row{})
+
 }
 
 type fakeAdapter struct {
@@ -391,14 +382,14 @@ func TestParallelImportBarrierDuplicatesAndOverrides(t *testing.T) {
 		t.Fatal("lost aliases", count)
 	}
 }
-func TestDraftAndDeletion(t *testing.T) {
+func TestDraftCreationRejectedAndAccountDeletion(t *testing.T) {
 	f := fixture(t)
 	u := f.user("delete", false)
-	r := f.ok(u, "POST", "/teams", TeamInput{CaptainRole: "Backend", EventID: "not-yet-bound"})
-	id := r["id"].(string)
-	if code, _ := f.call(testUser{}, "GET", "/teams/"+id, nil); code != 404 {
-		t.Fatal("draft public", code)
+	if code, _ := f.call(u, "POST", "/teams", TeamInput{CaptainRole: "Backend", EventID: "not-yet-bound"}); code != 422 {
+		t.Fatal("draft accepted", code)
 	}
+	f.event("delete:event")
+	id := f.team(u, "delete:event", 1)
 	f.ok(u, "DELETE", "/me/account", Row{"password": "example-password"})
 	var n int
 	_ = f.a.DB.QueryRow(context.Background(), "SELECT count(*) FROM users WHERE id=$1", u.id).Scan(&n)
@@ -418,12 +409,10 @@ func TestSharedRosterEventsAndCapacity(t *testing.T) {
 	f.event("source:second")
 	captain, u, v := f.user("sharedcaptain", false), f.user("sharedone", false), f.user("sharedtwo", false)
 	team := f.team(captain, "source:first", 2)
-	f.ok(captain, "POST", "/teams/"+team+"/events", Row{"event_id": "source:second", "Deadline": time.Now().Add(24 * time.Hour), "Openings": []Opening{{"Backend", 2}}, "team_allowed": true})
+	f.legacyBind(team, "source:second", time.Now().Add(24*time.Hour), []Opening{{"Backend", 2}}, nil)
 	a, b := f.apply(u, team, "source:first"), f.apply(v, team, "source:second")
 	f.ok(captain, "POST", "/applications/"+a+"/offer", Row{"role": "Backend"})
-	if code, _ := f.call(captain, "POST", "/applications/"+b+"/offer", Row{"role": "Backend"}); code != 409 {
-		t.Fatal("shared reserve not protected", code)
-	}
+	f.ok(captain, "POST", "/applications/"+b+"/offer", Row{"role": "Backend"})
 	f.ok(u, "POST", "/applications/"+a+"/confirm", Row{})
 	var n int
 	_ = f.a.DB.QueryRow(ctx, "SELECT count(*) FROM event_memberships WHERE user_id=$1", u.id).Scan(&n)
@@ -605,5 +594,23 @@ func TestSnapshotTransferIsOneTimeAndKeepsSourceFile(t *testing.T) {
 	after, _ := os.ReadFile(path)
 	if !bytes.Equal(raw, after) {
 		t.Fatal("source snapshot changed")
+	}
+}
+
+// Historical multi-event teams are still readable and safe after the UI/API
+// stop creating new bindings. Build this old shape directly as a migration fixture.
+func (f *testApp) legacyBind(team, event string, deadline time.Time, openings []Opening, seats []RecruitmentVacancy) {
+	f.t.Helper()
+	ctx := context.Background()
+	tx, e := f.a.DB.Begin(ctx)
+	if e != nil {
+		f.t.Fatal(e)
+	}
+	defer tx.Rollback(ctx)
+	if e = bindEvent(&request{Context: ctx, tx: tx}, team, event, deadline, openings, seats); e != nil {
+		f.t.Fatal(e)
+	}
+	if e = tx.Commit(ctx); e != nil {
+		f.t.Fatal(e)
 	}
 }

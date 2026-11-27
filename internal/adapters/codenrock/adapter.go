@@ -151,6 +151,7 @@ func (a *Adapter) Fetch(ctx context.Context) (model.ImportResult, error) {
 	if result.ValidCount == 0 {
 		return result, errors.New("contract error: no event passed required-field validation")
 	}
+	result.Complete = len(result.Warnings) == 0
 	return result, nil
 }
 
@@ -161,6 +162,7 @@ func (r *browserRenderer) Render(ctx context.Context, now time.Time) ([]rendered
 	options := append([]chromedp.ExecAllocatorOption{}, chromedp.DefaultExecAllocatorOptions[:]...)
 	options = append(options,
 		chromedp.Flag("disable-background-networking", true),
+		chromedp.Flag("disable-dev-shm-usage", true),
 		chromedp.Flag("disable-renderer-backgrounding", true),
 		chromedp.Flag("hide-scrollbars", true),
 		chromedp.Flag("no-sandbox", true),
@@ -176,8 +178,20 @@ func (r *browserRenderer) Render(ctx context.Context, now time.Time) ([]rendered
 	defer cancelBrowser()
 
 	var labels []string
+	var navigationErr error
+	for attempt := 0; attempt < 2; attempt++ {
+		navigationErr = chromedp.Run(browserContext, chromedp.Navigate(r.catalogURL))
+		if navigationErr == nil {
+			break
+		}
+		if renderCtx.Err() != nil {
+			return nil, browserError(navigationErr)
+		}
+	}
+	if navigationErr != nil {
+		return nil, browserError(navigationErr)
+	}
 	if err := chromedp.Run(browserContext,
-		chromedp.Navigate(r.catalogURL),
 		chromedp.WaitVisible(`main button[data-testid^="month-slider-"]`, chromedp.ByQuery),
 		chromedp.Poll(`document.querySelectorAll('main a[data-testid^="contest-card-"]').length > 0`, nil,
 			chromedp.WithPollingTimeout(35*time.Second)),
@@ -270,8 +284,11 @@ func normalizeCard(card rawCard, observedAt, today time.Time, location *time.Loc
 		return reject("event has already ended")
 	}
 	registrationDates := parseRussianDates(card.RegistrationDates, location)
-	var deadlineAt *time.Time
+	var deadlineAt, registrationStartAt *time.Time
 	if len(registrationDates) > 0 {
+		if len(registrationDates) > 1 {
+			registrationStartAt = &registrationDates[0]
+		}
 		deadline := registrationDates[len(registrationDates)-1]
 		deadlineAt = &deadline
 	}
@@ -306,6 +323,7 @@ func normalizeCard(card rawCard, observedAt, today time.Time, location *time.Loc
 		StartAt:                &startAt,
 		EndAt:                  &endAt,
 		StartPrecision:         "date",
+		RegistrationStartAt:    registrationStartAt,
 		RegistrationDeadlineAt: deadlineAt,
 		Format:                 detectFormat(card.Title + " " + card.Description),
 		OfficialURL:            card.SourceURL,
@@ -500,6 +518,12 @@ func browserError(err error) error {
 		return nil
 	}
 	message := err.Error()
+	if errors.Is(err, context.DeadlineExceeded) {
+		return errors.New("Codenrock не ответил вовремя. Сохранённые карточки остаются доступны; повторите импорт позже")
+	}
+	if strings.Contains(message, "ERR_CONNECTION_CLOSED") || strings.Contains(message, "ERR_CONNECTION_RESET") || strings.Contains(message, "ERR_NAME_NOT_RESOLVED") {
+		return fmt.Errorf("Не удалось подключиться к Codenrock: сайт закрыл соединение или недоступен из этой сети. Проверьте доступ к codenrock.com и повторите импорт. Сохранённые карточки не удалены (%s)", message)
+	}
 	if strings.Contains(message, "executable file not found") || strings.Contains(message, "could not find") {
 		return errors.New("Chrome or Chromium was not found; set CHROME_BIN to the browser executable")
 	}

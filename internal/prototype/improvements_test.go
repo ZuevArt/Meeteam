@@ -72,16 +72,16 @@ func TestCatalogFiltersAndReservedVacancies(t *testing.T) {
 	check("recruiting=true", 1)
 	app := f.apply(candidate, team, event.ID)
 	f.ok(cap, "POST", "/applications/"+app+"/offer", Row{"role": "Backend"})
-	check("recruiting=true", 0)
+	check("recruiting=true", 1)
 	d := f.ok(testUser{}, "GET", "/teams/"+team, nil)
 	ev := d["events"].([]any)[0].(map[string]any)
 	o := ev["openings"].([]any)[0].(map[string]any)
-	if o["occupied"] != float64(1) || o["reserved"] != float64(1) || o["available"] != float64(0) {
+	if o["occupied"] != float64(1) || o["reserved"] != float64(0) || o["invitations"] != float64(1) || o["available"] != float64(1) {
 		t.Fatal("incorrect vacancy projection", o)
 	}
 	third := f.user("filterthird", false)
-	if code, _ := f.call(third, "POST", "/teams/"+team+"/applications", Row{"event_id": event.ID, "roles": []string{"Backend"}, "message": "Здравствуйте"}); code != 409 {
-		t.Fatal("full role accepted", code)
+	if code, _ := f.call(third, "POST", "/teams/"+team+"/applications", Row{"event_id": event.ID, "roles": []string{"Backend"}, "message": "Здравствуйте"}); code != 200 {
+		t.Fatal("invitation incorrectly blocks new application", code)
 	}
 	_, _ = f.a.DB.Exec(ctx, "UPDATE applications SET offered_until=now()-interval '1 second' WHERE id=$1", app)
 	check("recruiting=true", 1)
@@ -143,7 +143,7 @@ func TestRosterManagementAfterTransferAndFinalization(t *testing.T) {
 	for _, action := range []struct {
 		user testUser
 		path string
-	}{{cap, "/leave"}, {u, "/cancel"}} {
+	}{{cap, "/leave"}} {
 		if code, _ := f.call(action.user, "POST", "/teams/"+team+action.path, Row{}); code != 409 {
 			t.Fatal("frozen roster changed", code)
 		}
@@ -155,6 +155,7 @@ func TestRosterManagementAfterTransferAndFinalization(t *testing.T) {
 	if code, _ := f.call(u, "POST", "/teams/"+team+"/events", Row{"event_id": "manage:event"}); code != 409 {
 		t.Fatal("cancelled team accepted an event mutation", code)
 	}
+	f.ok(u, "POST", "/teams/"+team+"/cancel", Row{})
 }
 
 func TestAdminBootstrapIsRepeatableWithoutChangingCredentials(t *testing.T) {

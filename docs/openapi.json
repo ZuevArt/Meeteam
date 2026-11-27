@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Meeteam Prototype API",
-    "version": "0.5.0",
+    "version": "0.7.1",
     "description": "Cookie-сессии, единый origin. Для записи требуется X-CSRF-Token при активной сессии. Пароль и session token не возвращаются в JSON. Более подробные бизнес-правила: docs/Итоговый-отчет-Meeteam.md."
   },
   "servers": [
@@ -111,6 +111,143 @@
             }
           }
         }
+      }
+    },
+    "/api/applications/{id}": {
+      "delete": {
+        "operationId": "delete_api_applications_id",
+        "summary": "DELETE /api/applications/{id}",
+        "x-access": "session",
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "array"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав / CSRF",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт состояния",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка полей",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Слишком много попыток",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Из GET /api/auth/me. Обязателен для записи при любой активной сессии, включая публичные маршруты."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "description": "Скрывает из личного архива только собственную неактивную заявку. Техническая история и состав команды сохраняются."
       }
     },
     "/api/dictionaries": {
@@ -1573,20 +1710,6 @@
           },
           {
             "in": "query",
-            "name": "format",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "tag",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
             "name": "offset",
             "schema": {
               "type": "integer",
@@ -1643,6 +1766,60 @@
               ]
             },
             "description": "Данные проверены источником за последние 48 часов / ранее."
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Любое из выбранных значений; параметр можно повторять."
+          },
+          {
+            "in": "query",
+            "name": "tag",
+            "style": "form",
+            "explode": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Любое из выбранных значений; параметр можно повторять."
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "registration_end",
+                "newest",
+                "prize",
+                "teams"
+              ]
+            },
+            "description": "По умолчанию registration_end; newest — начало регистрации либо дата добавления в каталог; prize — внутри одной валюты, без выдуманного курса."
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "RUB",
+                "EUR",
+                "INR",
+                "GBP"
+              ]
+            }
           }
         ]
       }
@@ -3086,6 +3263,293 @@
         }
       }
     },
+    "/api/admin/lab": {
+      "post": {
+        "operationId": "post_api_admin_lab",
+        "summary": "POST /api/admin/lab",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "array"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав / CSRF",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт состояния",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка полей",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Слишком много попыток",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Из GET /api/auth/me. Обязателен для записи при любой активной сессии, включая публичные маршруты."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source_id": {
+                    "type": "string"
+                  },
+                  "scenario": {
+                    "type": "string",
+                    "enum": [
+                      "unavailable",
+                      "forbidden",
+                      "rate_limited",
+                      "timeout",
+                      "changed_format",
+                      "changed_field",
+                      "invalid_event",
+                      "empty",
+                      "recovery"
+                    ]
+                  }
+                },
+                "required": [
+                  "source_id",
+                  "scenario"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/lab/validate": {
+      "post": {
+        "operationId": "post_api_admin_lab_validate",
+        "summary": "POST /api/admin/lab/validate",
+        "x-access": "admin",
+        "responses": {
+          "200": {
+            "description": "Успех",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "array"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный запрос",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Требуется вход",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Недостаточно прав / CSRF",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Не найдено",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт состояния",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ошибка полей",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Слишком много попыток",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Ошибка сервера",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-CSRF-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Из GET /api/auth/me. Обязателен для записи при любой активной сессии, включая публичные маршруты."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "$ref": "#/components/schemas/Event"
+                  }
+                },
+                "required": [
+                  "event"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/teams/{id}": {
       "get": {
         "operationId": "get_api_teams_id",
@@ -3732,7 +4196,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Функция отключена: возвращает 409. Для другого события создайте отдельную команду."
       }
     },
     "/api/teams/{id}/events/{event}": {
@@ -5096,11 +5562,8 @@
                   "event_id": {
                     "type": "string"
                   },
-                  "roles": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
+                  "vacancy_id": {
+                    "type": "string"
                   },
                   "message": {
                     "type": "string",
@@ -5110,7 +5573,7 @@
                 },
                 "required": [
                   "event_id",
-                  "roles",
+                  "vacancy_id",
                   "message"
                 ]
               }
@@ -5285,7 +5748,8 @@
               }
             }
           }
-        }
+        },
+        "description": "offer принимает исходную вакансию без выбора роли: тело {}. Устаревшие role/vacancy_id, если переданы, обязаны совпадать с заявкой. edit меняет сообщение; withdraw разрешён только для pending/offered. Подтверждённое вступление остаётся активным до конца события. На одно место можно пригласить нескольких кандидатов: первый confirm занимает место, остальные предложения закрываются атомарно."
       }
     },
     "/api/profiles/{id}/avatar": {
@@ -5418,6 +5882,19 @@
             "items": {
               "type": "string"
             }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "filled"
+            ],
+            "readOnly": true
+          },
+          "invitation_count": {
+            "type": "integer",
+            "minimum": 0,
+            "readOnly": true
           }
         },
         "required": [
@@ -5444,7 +5921,8 @@
           },
           "deadline": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Будущий срок, не позже известных окончания регистрации и окончания события. Проверяется при создании и изменении набора."
           },
           "openings": {
             "type": "array",
@@ -5459,14 +5937,22 @@
             }
           },
           "publish": {
-            "type": "boolean"
+            "const": true,
+            "deprecated": true,
+            "description": "Только совместимость старых клиентов. Команды создаются сразу активными, false отклоняется."
           },
           "team_allowed": {
             "type": "boolean"
           }
         },
         "required": [
-          "captain_role"
+          "name",
+          "description",
+          "requirements",
+          "captain_role",
+          "event_id",
+          "deadline",
+          "team_allowed"
         ]
       },
       "Event": {
@@ -5488,6 +5974,9 @@
             "type": "string"
           },
           "description": {
+            "type": "string"
+          },
+          "summary": {
             "type": "string"
           },
           "organizer": {
@@ -5519,6 +6008,13 @@
             "format": "date-time"
           },
           "end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "registration_start_at": {
             "type": [
               "string",
               "null"
@@ -5590,6 +6086,9 @@
           "description": {
             "type": "string"
           },
+          "summary": {
+            "type": "string"
+          },
           "organizer": {
             "type": "string"
           },
@@ -5616,6 +6115,13 @@
             "format": "date-time"
           },
           "end_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "registration_start_at": {
             "type": [
               "string",
               "null"
@@ -5649,6 +6155,22 @@
               "datetime",
               "month"
             ]
+          },
+          "team_count": {
+            "type": "integer"
+          },
+          "prize_amount": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "prize_currency": {
+            "type": "string"
+          },
+          "catalog_created_at": {
+            "type": "string",
+            "format": "date-time"
           },
           "open_team_count": {
             "type": "integer"
@@ -5705,10 +6227,39 @@
               "rejected",
               "withdrawn",
               "expired",
-              "closed"
+              "closed",
+              "team_cancelled",
+              "event_ended"
             ]
           },
           "reason": {
+            "type": "string"
+          },
+          "vacancy_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vacancy_role": {
+            "type": "string"
+          },
+          "vacancy_tasks": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "can_withdraw": {
+            "type": "boolean"
+          },
+          "team_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "archive_reason": {
             "type": "string"
           }
         }
@@ -5771,6 +6322,12 @@
           },
           "reserved": {
             "type": "integer",
+            "minimum": 0,
+            "deprecated": true,
+            "description": "Всегда 0: приглашение не резервирует вместимость."
+          },
+          "invitations": {
+            "type": "integer",
             "minimum": 0
           },
           "available": {
@@ -5783,6 +6340,7 @@
           "places",
           "occupied",
           "reserved",
+          "invitations",
           "available"
         ]
       },

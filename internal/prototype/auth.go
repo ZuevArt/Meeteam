@@ -45,8 +45,8 @@ func (p Profile) valid() bool {
 	return true
 }
 func password(p string) error {
-	if len(p) < 10 || len(p) > 72 {
-		return bad("Пароль должен содержать от 10 до 72 байт")
+	if len([]rune(p)) < 10 || len(p) > 72 {
+		return bad("Используйте не меньше 10 символов. Если пароль слишком длинный, сократите его")
 	}
 	return nil
 }

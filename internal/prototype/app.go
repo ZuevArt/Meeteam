@@ -264,6 +264,7 @@ func (a *App) Handler() http.Handler {
 	a.eventRoutes()
 	a.teamRoutes()
 	a.importRoutes()
+	a.laboratoryRoutes()
 	a.route("GET /api/health", "public", func(q *request) (any, error) {
 		var n int
 		err := q.tx.QueryRow(q, "SELECT 1").Scan(&n)

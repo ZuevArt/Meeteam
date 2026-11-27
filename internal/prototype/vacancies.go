@@ -69,6 +69,11 @@ func saveVacancies(q *request, team, event string, input []RecruitmentVacancy) e
 				return conflict("Условия зарезервированной вакансии менять нельзя")
 			}
 		}
+		if old, ok := previous[seat.ID]; ok && (old["role"] != seat.Role || old["tasks"] != seat.Tasks || string(jsonBytes(old["skills"])) != string(jsonBytes(seat.Skills))) {
+			if _, e = q.tx.Exec(q, "UPDATE applications SET status='closed',reason='Условия вакансии изменились',updated_at=now() WHERE requested_vacancy_id=$1 AND status='pending'", seat.ID); e != nil {
+				return e
+			}
+		}
 		kept[seat.ID] = true
 		if _, e = q.tx.Exec(q, `INSERT INTO recruitment_vacancies(id,team_id,event_id,role,tasks,skills) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET role=excluded.role,tasks=excluded.tasks,skills=excluded.skills`, seat.ID, team, event, seat.Role, seat.Tasks, jsonBytes(seat.Skills)); e != nil {
 			return e
@@ -80,6 +85,9 @@ func saveVacancies(q *request, team, event string, input []RecruitmentVacancy) e
 		}
 		if v["reserved"] == true {
 			return conflict("Нельзя удалить вакансию с действующим резервом")
+		}
+		if _, e = q.tx.Exec(q, "UPDATE applications SET status='closed',reason='Вакансия удалена',updated_at=now() WHERE requested_vacancy_id=$1 AND status='pending'", id); e != nil {
+			return e
 		}
 		// Historical applications keep their role; inactive allocation links can go.
 		if _, e = q.tx.Exec(q, "DELETE FROM application_vacancies WHERE vacancy_id=$1", id); e != nil {
@@ -124,11 +132,11 @@ func legacyVacancies(q *request, team, event string, openings []Opening) error {
 	return saveVacancies(q, team, event, input)
 }
 func vacancyDetails(q *request, team, event string) ([]map[string]any, error) {
-	return list(q, `SELECT (to_jsonb(v)-'filled_by')||jsonb_build_object('status',CASE WHEN filled_by IS NOT NULL THEN 'filled' WHEN EXISTS(SELECT 1 FROM application_vacancies av JOIN applications a ON a.id=av.application_id WHERE av.vacancy_id=v.id AND a.status='offered' AND a.offered_until>now()) THEN 'reserved' ELSE 'available' END) FROM recruitment_vacancies v WHERE team_id=$1 AND event_id=$2 ORDER BY id`, team, event)
+	return list(q, `SELECT (to_jsonb(v)-'filled_by')||jsonb_build_object('status',CASE WHEN filled_by IS NOT NULL THEN 'filled' ELSE 'available' END,'invitation_count',(SELECT count(*) FROM application_vacancies av JOIN applications a ON a.id=av.application_id WHERE av.vacancy_id=v.id AND a.status='offered' AND a.offered_until>now())) FROM recruitment_vacancies v WHERE team_id=$1 AND event_id=$2 ORDER BY id`, team, event)
 }
 
-// Allocate one explicit seat for each event because joining adds the candidate
-// to the shared roster. The captain selects the seat on the application event.
+// Each invitation targets a concrete seat. Several candidates may be invited;
+// the first confirmation claims it within the write transaction.
 func reserveVacancies(q *request, app, team, event, user, role, selected string) error {
 	bindings, e := list(q, `SELECT jsonb_build_object('event_id',event_id) FROM team_events WHERE team_id=$1 AND status='recruiting'`, team)
 	if e != nil {
@@ -139,7 +147,7 @@ func reserveVacancies(q *request, app, team, event, user, role, selected string)
 		if b["event_id"] == event {
 			chosen = selected
 		}
-		seat, e := one(q, `SELECT to_jsonb(v) FROM recruitment_vacancies v WHERE v.team_id=$1 AND v.event_id=$2 AND v.role=$3 AND v.filled_by IS NULL AND ($4='' OR v.id=$4) AND NOT EXISTS(SELECT 1 FROM application_vacancies av JOIN applications a ON a.id=av.application_id WHERE av.vacancy_id=v.id AND a.user_id<>$5 AND a.status='offered' AND a.offered_until>now()) ORDER BY v.id LIMIT 1`, team, b["event_id"], role, chosen, user)
+		seat, e := one(q, `SELECT to_jsonb(v) FROM recruitment_vacancies v WHERE v.team_id=$1 AND v.event_id=$2 AND v.role=$3 AND v.filled_by IS NULL AND ($4='' OR v.id=$4) ORDER BY v.id LIMIT 1`, team, b["event_id"], role, chosen)
 		if e != nil {
 			return conflict("Выбранная вакансия недоступна или нет места на одном из событий")
 		}

@@ -34,7 +34,7 @@ func TestIndividualVacanciesReservationsAndFreeze(t *testing.T) {
 		t.Fatal("guest created team", code)
 	}
 	team := f.ok(cap, "POST", "/teams", input)["id"].(string)
-	f.ok(cap, "POST", "/teams/"+team+"/events", Row{"event_id": "seats:second", "deadline": input.Deadline, "vacancies": input.Vacancies, "team_allowed": true})
+	f.legacyBind(team, "seats:second", input.Deadline, nil, input.Vacancies)
 	detail := f.ok(cap, "GET", "/teams/"+team, nil)
 	var seats []any
 	for _, raw := range detail["events"].([]any) {
@@ -65,9 +65,7 @@ func TestIndividualVacanciesReservationsAndFreeze(t *testing.T) {
 		t.Fatal("candidate is not yet a member")
 	}
 	f.ok(cap, "POST", "/applications/"+a+"/offer", Row{"role": "Backend", "vacancy_id": seat["id"]})
-	if code, _ := f.call(cap, "POST", "/applications/"+b+"/offer", Row{"role": "Backend", "vacancy_id": seat["id"]}); code != 409 {
-		t.Fatal("same vacancy reserved twice", code)
-	}
+	f.ok(cap, "POST", "/applications/"+b+"/offer", Row{"role": "Backend", "vacancy_id": seat["id"]})
 	if code, _ := f.call(cap, "PATCH", "/teams/"+team+"/events/seats:first", Row{"deadline": input.Deadline, "vacancies": []RecruitmentVacancy{}}); code != 409 {
 		t.Fatal("reserved vacancy deleted", code)
 	}
@@ -79,7 +77,7 @@ func TestIndividualVacanciesReservationsAndFreeze(t *testing.T) {
 		t.Fatal("captain unilaterally changed another role", code)
 	}
 	f.ok(cap, "POST", "/teams/"+team+"/events/seats:first/finalize", Row{})
-	for _, path := range []string{"/members/" + u.id + "/remove", "/transfer", "/cancel", "/events"} {
+	for _, path := range []string{"/members/" + u.id + "/remove", "/transfer", "/events"} {
 		if code, _ := f.call(cap, "POST", "/teams/"+team+path, Row{}); code != 409 {
 			t.Fatal("frozen mutation", path, code)
 		}
@@ -129,7 +127,7 @@ func TestQuotaMigrationPreservesMembersAndOffers(t *testing.T) {
 	f.ok(cap, "POST", "/applications/"+offered+"/offer", Row{"role": "Backend"})
 	// Return this isolated schema to the exact pre-vacancy database shape.
 	ctx := context.Background()
-	if _, e := f.a.DB.Exec(ctx, "DROP TABLE application_vacancies; DROP TABLE recruitment_vacancies; DELETE FROM schema_migrations WHERE version='005_vacancies.sql'"); e != nil {
+	if _, e := f.a.DB.Exec(ctx, "DROP TABLE application_vacancies; DROP TABLE recruitment_vacancies; ALTER TABLE applications DROP COLUMN requested_vacancy_id, DROP COLUMN vacancy_role, DROP COLUMN vacancy_tasks, DROP COLUMN hidden_by_applicant; DELETE FROM schema_migrations WHERE version IN ('005_vacancies.sql','008_application_vacancies.sql')"); e != nil {
 		t.Fatal(e)
 	}
 	if e := f.a.Migrate(ctx); e != nil {

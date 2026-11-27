@@ -2,11 +2,12 @@ package prototype
 
 import (
 	"encoding/json"
-	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -17,7 +18,7 @@ func (a *App) eventRoutes() {
 	})
 	a.route("GET /api/events", "public", catalogEvents)
 	a.route("GET /api/events/{id}", "public", func(q *request) (any, error) {
-		row, e := one(q, `SELECT e.data||e.overrides||jsonb_build_object('id',e.id,'publication_status',e.status) FROM events e WHERE e.id=COALESCE((SELECT event_id FROM event_sources WHERE id=$1),$1) AND e.status<>'hidden' AND NOT e.is_test`, q.r.PathValue("id"))
+		row, e := one(q, `SELECT e.data||e.overrides||CASE WHEN e.overrides ? 'description' THEN jsonb_build_object('summary',e.overrides->'description') ELSE '{}'::jsonb END||jsonb_build_object('id',e.id,'publication_status',e.status,'team_count',(SELECT count(*) FROM team_events te JOIN teams t ON t.id=te.team_id WHERE te.event_id=e.id AND t.status='active' AND te.status<>'cancelled')) FROM events e WHERE e.id=COALESCE((SELECT event_id FROM event_sources WHERE id=$1),$1) AND e.status<>'hidden' AND NOT e.is_test`, q.r.PathValue("id"))
 		if e != nil {
 			return nil, e
 		}
@@ -71,7 +72,7 @@ func (a *App) eventRoutes() {
 		if in.Status != "published" && in.Status != "hidden" && in.Status != "archived" {
 			return nil, bad("Неизвестный статус публикации")
 		}
-		allowed := map[string]bool{"title": true, "description": true, "start_at": true, "end_at": true, "start_precision": true, "registration_deadline_at": true, "listing_expires_at": true, "format": true, "organizer": true, "prize_pool": true, "prize_status": true, "official_url": true, "source_url": true, "image_url": true, "tags": true, "is_test": true}
+		allowed := map[string]bool{"title": true, "description": true, "start_at": true, "end_at": true, "start_precision": true, "registration_start_at": true, "registration_deadline_at": true, "listing_expires_at": true, "format": true, "organizer": true, "prize_pool": true, "prize_status": true, "official_url": true, "source_url": true, "image_url": true, "tags": true, "is_test": true}
 		for key := range in.Fields {
 			if !allowed[key] {
 				return nil, bad("Поле недоступно для исправления: " + key)
@@ -142,7 +143,7 @@ func audit(q *request, id, action string) error {
 // non-hackathon categories, retaining unknown records for captain verification.
 func withinHackathonScope(e model.Event) bool {
 	if e.SourceID == model.KaggleSourceID {
-		return false
+		return true
 	}
 	text := strings.ToLower(e.Title + " " + strings.Join(e.Tags, " ") + " " + e.Description)
 	for _, term := range []string{"хакатон", "hackathon", "hack&", "hacks"} {
@@ -156,11 +157,11 @@ func withinHackathonScope(e model.Event) bool {
 			return false
 		}
 	}
-	return e.SourceID != "kaggle"
+	return true
 }
 
 // A team is open only when a real vacancy remains after active reservations.
-const openTeamsSQL = `SELECT count(*) FROM team_events te JOIN teams t ON t.id=te.team_id WHERE te.event_id=e.id AND te.status='recruiting' AND te.deadline>now() AND t.status='active' AND NOT EXISTS(SELECT 1 FROM team_events frozen WHERE frozen.team_id=t.id AND frozen.status='finalized') AND COALESCE((e.item->>'registration_deadline_at')::timestamptz>now(),true) AND COALESCE((e.item->>'end_at')::timestamptz>now(),true) AND EXISTS(SELECT 1 FROM jsonb_array_elements(te.openings) o WHERE (o->>'places')::int > (SELECT count(*) FROM team_members m WHERE m.team_id=t.id AND m.role=o->>'role') + (SELECT count(DISTINCT a.user_id) FROM applications a WHERE a.team_id=t.id AND a.selected_role=o->>'role' AND a.status='offered' AND a.offered_until>now()))`
+const openTeamsSQL = `SELECT count(*) FROM team_events te JOIN teams t ON t.id=te.team_id WHERE te.event_id=e.id AND te.status='recruiting' AND te.deadline>now() AND t.status='active' AND NOT EXISTS(SELECT 1 FROM team_events frozen WHERE frozen.team_id=t.id AND frozen.status='finalized') AND COALESCE((e.item->>'registration_deadline_at')::timestamptz>now(),true) AND COALESCE((e.item->>'end_at')::timestamptz>now(),true) AND EXISTS(SELECT 1 FROM recruitment_vacancies v WHERE v.team_id=t.id AND v.event_id=te.event_id AND v.filled_by IS NULL)`
 
 func catalogEvents(q *request) (any, error) {
 	params := q.r.URL.Query()
@@ -198,32 +199,141 @@ func catalogEvents(q *request) (any, error) {
 	if freshness != "" && freshness != "fresh" && freshness != "stale" {
 		return nil, bad("Неизвестный фильтр свежести")
 	}
-	args := []any{params.Get("q"), params.Get("format"), from, to, params.Get("tag"), params.Get("recruiting") == "true", freshness}
-	cte := `WITH catalog AS(SELECT id,data||overrides item,status FROM events WHERE status='published' AND NOT is_test) `
-	where := ` FROM catalog e WHERE ($1='' OR e.item->>'title' ILIKE '%'||$1||'%' OR e.item->>'description' ILIKE '%'||$1||'%') AND ($2='' OR e.item->>'format'=$2) AND ($3::timestamptz IS NULL OR (e.item->>'start_at')::timestamptz>=$3) AND ($4::timestamptz IS NULL OR (e.item->>'start_at')::timestamptz<$4) AND ($5='' OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(COALESCE(e.item->'tags','[]'::jsonb)) tag WHERE lower(tag)=lower($5))) AND (NOT $6::boolean OR (` + openTeamsSQL + `)>0) AND ($7='' OR ($7='fresh' AND COALESCE((e.item->>'last_seen_at')::timestamptz>now()-interval '48 hours',false)) OR ($7='stale' AND NOT COALESCE((e.item->>'last_seen_at')::timestamptz>now()-interval '48 hours',false)))`
-	var count int
-	if e := q.tx.QueryRow(q, cte+"SELECT count(*)"+where, args...).Scan(&count); e != nil {
+	formats := nonempty(params["format"])
+	for i, v := range formats {
+		if translated, ok := map[string]string{"Онлайн": "online", "Офлайн": "offline", "Гибрид": "hybrid"}[v]; ok {
+			formats[i] = translated
+		}
+	}
+	tags := nonempty(params["tag"])
+	order := params.Get("sort")
+	if order == "" {
+		order = "registration_end"
+	}
+	if !contains([]string{"registration_end", "newest", "prize", "teams"}, order) {
+		return nil, bad("Неизвестный порядок событий")
+	}
+	currency := params.Get("currency")
+	if currency != "" && !contains([]string{"USD", "RUB", "EUR", "INR", "GBP"}, currency) {
+		return nil, bad("Неизвестная валюта")
+	}
+	args := []any{params.Get("q"), formats, from, to, tags, params.Get("recruiting") == "true", freshness}
+	cte := `WITH catalog AS(SELECT id,data||overrides||CASE WHEN overrides ? 'description' THEN jsonb_build_object('summary',overrides->'description') ELSE '{}'::jsonb END item,status,created_at FROM events WHERE status='published' AND NOT is_test) `
+	where := ` FROM catalog e WHERE ($1='' OR e.item->>'title' ILIKE '%'||$1||'%' OR e.item->>'description' ILIKE '%'||$1||'%') AND (COALESCE(cardinality($2::text[]),0)=0 OR e.item->>'format'=ANY($2::text[])) AND ($3::timestamptz IS NULL OR (e.item->>'start_at')::timestamptz>=$3) AND ($4::timestamptz IS NULL OR (e.item->>'start_at')::timestamptz<$4) AND (COALESCE(cardinality($5::text[]),0)=0 OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(COALESCE(e.item->'tags','[]'::jsonb)) tag WHERE lower(tag)=ANY(SELECT lower(unnest($5::text[]))))) AND (NOT $6::boolean OR (` + openTeamsSQL + `)>0) AND ($7='' OR ($7='fresh' AND COALESCE((e.item->>'last_seen_at')::timestamptz>now()-interval '48 hours',false)) OR ($7='stale' AND NOT COALESCE((e.item->>'last_seen_at')::timestamptz>now()-interval '48 hours',false)))`
+	projection := `SELECT e.item||jsonb_build_object('id',e.id,'publication_status',e.status,'catalog_created_at',e.created_at,'team_count',(SELECT count(*) FROM team_events te JOIN teams t ON t.id=te.team_id WHERE te.event_id=e.id AND t.status='active' AND te.status<>'cancelled'),'open_team_count',(` + openTeamsSQL + `),'freshness',CASE WHEN COALESCE((e.item->>'last_seen_at')::timestamptz>now()-interval '48 hours',false) THEN 'fresh' ELSE 'stale' END)`
+	rows, e := list(q, cte+projection+where, args...)
+	if e != nil {
 		return nil, e
 	}
-	projection := `SELECT e.item||jsonb_build_object('id',e.id,'publication_status',e.status,'open_team_count',(` + openTeamsSQL + `),'freshness',CASE WHEN COALESCE((e.item->>'last_seen_at')::timestamptz>now()-interval '48 hours',false) THEN 'fresh' ELSE 'stale' END)`
-	args = append(args, limit, offset)
-	rows, e := list(q, cte+projection+where+fmt.Sprintf(` ORDER BY (e.item->>'start_at')::timestamptz NULLS LAST,e.id LIMIT $%d OFFSET $%d`, len(args)-1, len(args)), args...)
+	filtered := make([]map[string]any, 0, len(rows))
 	for _, row := range rows {
 		publicEvent(row)
+		amount, code, known := model.MonetaryPrize(str(row["prize_pool"]), str(row["prize_status"]))
+		if currency != "" && code != currency {
+			continue
+		}
+		row["prize_amount"] = nil
+		row["prize_currency"] = code
+		if known {
+			row["prize_amount"] = amount
+		}
+		filtered = append(filtered, row)
 	}
-	return map[string]any{"events": rows, "count": count, "offset": offset, "limit": limit}, e
+	now := time.Now()
+	sort.SliceStable(filtered, func(i, j int) bool {
+		a, b := filtered[i], filtered[j]
+		switch order {
+		case "teams":
+			if a["team_count"] != b["team_count"] {
+				return number(a["team_count"]) > number(b["team_count"])
+			}
+		case "prize":
+			ak, bk := a["prize_amount"] != nil && str(a["prize_currency"]) != "", b["prize_amount"] != nil && str(b["prize_currency"]) != ""
+			if ak != bk {
+				return ak
+			}
+			if ak {
+				if a["prize_currency"] != b["prize_currency"] {
+					return str(a["prize_currency"]) < str(b["prize_currency"])
+				}
+				if a["prize_amount"] != b["prize_amount"] {
+					return number(a["prize_amount"]) > number(b["prize_amount"])
+				}
+			}
+		case "newest":
+			av, bv := catalogTime(a, "registration_start_at", "catalog_created_at"), catalogTime(b, "registration_start_at", "catalog_created_at")
+			if !av.Equal(bv) {
+				return av.After(bv)
+			}
+		default:
+			av, bv := catalogTime(a, "registration_deadline_at", ""), catalogTime(b, "registration_deadline_at", "")
+			ar, br := deadlineRank(av, now), deadlineRank(bv, now)
+			if ar != br {
+				return ar < br
+			}
+			if !av.Equal(bv) {
+				return av.Before(bv)
+			}
+		}
+		return str(a["id"]) < str(b["id"])
+	})
+	count := len(filtered)
+	if offset > count {
+		offset = count
+	}
+	endIndex := offset + limit
+	if endIndex > count {
+		endIndex = count
+	}
+	return map[string]any{"events": filtered[offset:endIndex], "count": count, "offset": offset, "limit": limit}, nil
+
 }
 
 // The administrative projection retains raw provenance; the public projection
 // returns presentation fields and the opaque routing ID only.
 func publicEvent(row map[string]any) map[string]any {
+	if summary, ok := row["summary"].(string); ok {
+		row["summary"] = eventtext.Clean(summary)
+	}
 	var event model.Event
 	if json.Unmarshal(jsonBytes(row), &event) == nil {
 		event = model.NormalizeDetails(event)
 		row["organizer"], row["description"], row["prize_pool"], row["prize_status"] = event.Organizer, event.Description, event.PrizePool, event.PrizeStatus
 	}
+	if description, ok := row["description"].(string); ok {
+		row["description"] = eventtext.Clean(description)
+	}
 	for _, key := range []string{"source_id", "source_name", "source_url", "source_event_id", "parsing_notes", "raw_fingerprint", "is_test"} {
 		delete(row, key)
 	}
 	return row
+}
+
+func str(v any) string     { s, _ := v.(string); return s }
+func number(v any) float64 { f, _ := v.(float64); return f }
+func catalogTime(row map[string]any, key, fallback string) time.Time {
+	t, _ := time.Parse(time.RFC3339Nano, str(row[key]))
+	if t.IsZero() && fallback != "" {
+		t, _ = time.Parse(time.RFC3339Nano, str(row[fallback]))
+	}
+	return t
+}
+func deadlineRank(t, now time.Time) int {
+	if t.IsZero() {
+		return 2
+	}
+	if t.Before(now) {
+		return 1
+	}
+	return 0
+}
+
+func nonempty(values []string) []string {
+	out := []string{}
+	for _, v := range values {
+		if strings.TrimSpace(v) != "" {
+			out = append(out, strings.TrimSpace(v))
+		}
+	}
+	return out
 }
