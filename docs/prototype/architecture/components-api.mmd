@@ -1,0 +1,25 @@
+C4Component
+title C4 Component — Go API Meeteam
+accTitle: Компоненты API
+accDescr: Маршрутизатор проверяет доступ и направляет запросы в каталог, профили, набор и администрирование.
+Container(web, "Веб-клиент", "React", "Посылает запросы.")
+Container_Boundary(api, "Go API") {
+  Component(http, "HTTP-контроллер", "app.go", "Роутинг, доступ, CSRF, транзакция и ошибки.")
+  Component(catalog, "Каталог", "events.go и eventtext", "Поиск, карточки, списки команд.")
+  Component(auth, "Аккаунты", "auth.go и bcrypt", "Сессии, профили, аватары.")
+  Component(teams, "Набор", "teams.go, vacancies.go, application_archive.go", "Отклики, приглашения, состав и архив.")
+  Component(admin, "Модерация", "events.go, imports.go, duplicates.go", "Карточки, циклы и совпадения.")
+  Component(lab, "Лаборатория", "laboratory.go и internal/lab", "Проверяет отказы на изолированных данных.")
+}
+ContainerDb(db, "База данных", "PostgreSQL 15", "Постоянные данные и очередь.")
+Rel_D(web, http, "Вызывает API", "HTTP(S) / JSON")
+Rel_D(http, catalog, "Чтение карточек")
+Rel_D(http, auth, "Доступ и профиль")
+Rel_D(http, teams, "Действия с набором")
+Rel_D(http, admin, "Модерация и запрос импорта")
+Rel_D(http, lab, "Испытание источника")
+Rel_D(catalog, db, "Читает карточки", "SQL")
+Rel_D(auth, db, "Читает и сохраняет аккаунты", "SQL")
+Rel_D(teams, db, "Изменяет связанные записи", "SQL")
+Rel_D(admin, db, "Правит каталог и ставит задачи", "SQL")
+UpdateLayoutConfig($c4ShapeInRow="3")

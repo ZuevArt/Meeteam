@@ -1,0 +1,69 @@
+Commit: 8741b239cc003c2f0a7c97896014b7c02897ceb8
+2026-11-28. go test -count=1 -v ./... with isolated PostgreSQL 15.
+Original output, kept PASS and package summaries. go vet ./... exited 0.
+--- PASS: TestRenderedFixtureDates (0.01s)
+--- PASS: TestNetworkErrorExplainsSavedCatalog (0.00s)
+ok  	meeteam/internal/adapters/codenrock	2.161s
+--- PASS: TestEventFixtureAndMissingDate (0.00s)
+ok  	meeteam/internal/adapters/devfolio	2.071s
+--- PASS: TestEventFixtureAndMissingDate (0.00s)
+--- PASS: TestPublicSummaryReplacesGeneratedMetadata (0.00s)
+ok  	meeteam/internal/adapters/devpost	1.504s
+--- PASS: TestEventFixtureAndMissingDate (0.00s)
+--- PASS: TestDefaultUsesServerRenderedHTTPContract (0.00s)
+ok  	meeteam/internal/adapters/hackathonradar	2.241s
+--- PASS: TestFeedFixturePreservesEventAndRegistrationDates (0.01s)
+--- PASS: TestLiveTildaHostFixtureAndExactHostValidation (0.01s)
+ok  	meeteam/internal/adapters/hackathonspro	4.493s
+--- PASS: TestFeedFixturePreservesEventAndRegistrationDates (0.01s)
+ok  	meeteam/internal/adapters/hackathonsrus	4.416s
+--- PASS: TestSchemaFixtureDoesNotInventDeadline (0.00s)
+ok  	meeteam/internal/adapters/hacklist	1.647s
+--- PASS: TestEventFixtureAndMissingDate (0.00s)
+ok  	meeteam/internal/adapters/kaggle	1.553s
+--- PASS: TestOrganizerOverviewAndHonestFallback (0.00s)
+--- PASS: TestDetailFailuresRetainOnlySourceContent (0.00s)
+--- PASS: TestCatalogSummaryKeepsFullOverview (0.00s)
+ok  	meeteam/internal/eventtext	2.294s
+--- PASS: TestScenariosPreserveLastKnownGood (4.98s)
+--- PASS: TestRealAdaptersRecoverWithValidResponse (0.01s)
+ok  	meeteam/internal/lab	8.993s
+--- PASS: TestPresentationPreservesKnownZeroAndUnknownPrize (0.00s)
+--- PASS: TestMonetaryPrize (0.00s)
+--- PASS: TestLaboratoryClassificationUsesExactMarkers (0.00s)
+ok  	meeteam/internal/model	1.478s
+--- PASS: TestHackathonScope (0.00s)
+--- PASS: TestSimilarityKeepsSemanticURLsAndSeparatesAnnualEvents (0.08s)
+--- PASS: TestCatalogFiltersAndReservedVacancies (2.29s)
+--- PASS: TestDuplicateReviewReturnsOneConnectedComparisonGroup (1.11s)
+--- PASS: TestRosterManagementAfterTransferAndFinalization (2.42s)
+--- PASS: TestAdminBootstrapIsRepeatableWithoutChangingCredentials (2.45s)
+--- PASS: TestAccountLifecycleAndPrivacy (2.71s)
+--- PASS: TestRemoveEmailVerificationMigrationPreservesAccounts (1.71s)
+--- PASS: TestCandidateSelectsOneTeamAndFinalizes (2.87s)
+--- PASS: TestLastPlaceRaceAndExpiry (2.21s)
+--- PASS: TestParallelImportBarrierDuplicatesAndOverrides (1.33s)
+--- PASS: TestDraftCreationRejectedAndAccountDeletion (1.56s)
+--- PASS: TestSharedRosterEventsAndCapacity (2.85s)
+--- PASS: TestArchivalRequiresTwoConsecutiveCompleteRuns (0.66s)
+--- PASS: TestCandidateDataErasureAndBackups (2.21s)
+--- PASS: TestMergeKeepsLinkedTeamsAndOldEventURL (1.68s)
+--- PASS: TestSnapshotTransferIsOneTimeAndKeepsSourceFile (0.52s)
+--- PASS: TestOneRequestPerVacancyAndExactOffers (1.82s)
+--- PASS: TestDissolveFinalizedTeamAndArchivePrivacy (2.42s)
+--- PASS: TestEventEndArchivesAndBlocksLateAcceptance (1.62s)
+--- PASS: TestNoDraftsOrAdditionalEventBindings (1.06s)
+--- PASS: TestMigrationSplitsLegacyRolesAndClosesPrivateDrafts (1.63s)
+--- PASS: TestInvitationsRaceAndVacancyReopens (2.44s)
+--- PASS: TestRecruitmentDeadlineBoundsAndLiveTeamCount (1.28s)
+--- PASS: TestManualDescriptionOverridesImportedCardSummary (0.47s)
+--- PASS: TestReviewCatalogFiltersAndRanking (1.07s)
+--- PASS: TestSourceLaboratoryIsAdministrativeAndIsolated (3.77s)
+--- PASS: TestLaboratoryEventsAreAdminOnlyAndCannotBeRepublished (1.58s)
+--- PASS: TestHistoricalProviderTestsMigratedWithoutHidingRealLabs (0.55s)
+--- PASS: TestTransferredLaboratorySnapshotsRemainPrivateAndDoNotMerge (0.57s)
+--- PASS: TestMinimalProfileAndSkillDictionary (0.00s)
+--- PASS: TestIndividualVacanciesReservationsAndFreeze (2.54s)
+--- PASS: TestPublicEventProvenanceIsPrivate (0.49s)
+--- PASS: TestQuotaMigrationPreservesMembersAndOffers (2.93s)
+ok  	meeteam/internal/prototype	55.289s

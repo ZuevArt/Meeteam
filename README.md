@@ -2,9 +2,11 @@
 
 Веб-приложение для поиска внешних хакатонов и формирования команд: профили, вакансии, заявки, приглашения на 48 часов, подтверждение участника и фиксация состава. Backend — Go, frontend — React и TypeScript, данные — PostgreSQL; импорт выполняет отдельный worker.
 
+Для очной защиты откройте [сценарий, карту и проверки](docs/prototype/README.md). Для защиты проверен чистый коммит 8741b23. [Изолированный запуск и тестовые данные](docs/prototype/tests/README.md).
+
 ## Запуск
 
-Нужны Docker Desktop и make. Go, Node.js и PostgreSQL на хосте не требуются.
+Для проверенного запуска нужны Docker с Compose v2 и make (Linux или WSL). В Windows можно использовать PowerShell и Compose по инструкции изолированного стенда. Go, Node.js и PostgreSQL на хосте для работы приложения не требуются. Используйте чистую копию 8741b23, если локальные незавершённые файлы worker остались в рабочей папке.
 
 ```sh
 make up
@@ -48,10 +50,12 @@ npm run build --prefix web
 
 Для PostgreSQL-интеграции задайте `TEST_DATABASE_URL` **отдельной тестовой БД** и выполните `go test -race -count=1 ./...`. Без переменной интеграционные тесты пропускаются. Разработка frontend: `npm run dev --prefix web`; согласуйте `APP_ORIGIN=http://localhost:5173` для изменяющих запросов.
 
+## Развёртывание
+
+[Целевая конфигурация production Compose](docs/prototype/deploy/compose.production.yaml) · [Команды запуска, HTTPS и backup/restore](docs/prototype/deploy/Развёртывание.md) · [Схема](docs/prototype/architecture/deployment.mmd).
+
 ## Документация
 
-- [Итоговый отчёт и контекст проекта](docs/Итоговый-отчет-Meeteam.md)
-- [Результаты аудита и очистки](docs/Аудит-файлов-и-план-очистки.md)
 - [OpenAPI](docs/openapi.json), генератор — `scripts/export_api.py`
 - [Исторический архив](archive/README.md)
 

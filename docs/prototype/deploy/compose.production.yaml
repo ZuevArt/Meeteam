@@ -1,0 +1,64 @@
+name: meeteam-production
+x-app: &app
+  build:
+    context: ${MEETEAM_ROOT:?Set absolute source directory}
+  image: meeteam-release:${RELEASE_TAG:?Set release tag}
+  environment: &runtime
+    DATABASE_URL: postgres://meeteam:${DB_PASSWORD:?Set hex DB password}@db:5432/meeteam?sslmode=disable
+    APP_ORIGIN: https://${PUBLIC_HOST:?Set DNS hostname}
+    HTTP_ADDR: 0.0.0.0:8080
+    WEB_DIST: /app/web/dist
+    BACKUP_DIR: /app/data/backups
+  restart: unless-stopped
+services:
+  db:
+    image: postgres:15-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: meeteam
+      POSTGRES_DB: meeteam
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set hex DB password}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "meeteam", "-d", "meeteam"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  init:
+    <<: *app
+    restart: "no"
+    command: ["/app/manage", "admin"]
+    environment:
+      <<: *runtime
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set admin email}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set admin password}
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    <<: *app
+    volumes: ["backups:/app/data/backups"]
+    depends_on:
+      init: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  worker:
+    <<: *app
+    command: ["/app/worker"]
+    depends_on:
+      api: { condition: service_healthy }
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${PUBLIC_HOST:?Set DNS hostname}", "--to", "api:8080"]
+    ports: ["80:80", "443:443"]
+    volumes: ["certificates:/data", "proxy_config:/config"]
+    depends_on:
+      api: { condition: service_healthy }
+volumes:
+  database:
+  backups:
+  certificates:
+  proxy_config:

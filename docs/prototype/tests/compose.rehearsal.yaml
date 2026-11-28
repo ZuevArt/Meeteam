@@ -1,0 +1,13 @@
+# Overlay for the clean source tree's compose.yaml. Use project meeteam-defense.
+services:
+  init:
+    image: meeteam-defense:8741b23
+  api:
+    image: meeteam-defense:8741b23
+    ports: !override ["127.0.0.1:28081:8080"]
+    environment:
+      APP_ORIGIN: http://localhost:28081
+  worker:
+    image: meeteam-defense:8741b23
+    environment:
+      APP_ORIGIN: http://localhost:28081

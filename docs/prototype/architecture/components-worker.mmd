@@ -1,0 +1,20 @@
+C4Component
+title C4 Component — worker Meeteam
+accTitle: Компоненты worker
+accDescr: Планировщик запускает импорт, адаптеры получают данные, после staging карточки публикуются транзакционно.
+Container_Boundary(worker, "Go worker") {
+  Component(scheduler, "Планировщик", "workerTick", "Очередь циклов и фоновые проверки сроков.")
+  Component(run, "Оркестратор", "runCycle", "Лимиты, тайм-ауты, валидация и staging.")
+  Component(adapters, "Реестр и адаптеры", "sources.All, importer.Adapter", "Получает HTML и JSON, часть через Chromium.")
+  Component(publish, "Публикация", "finishCycle, CompareEvents", "Проверяет совпадения и публикует общий снимок.")
+}
+ContainerDb(db, "База данных", "PostgreSQL 15", "Очередь, staging, судьба карточек.")
+System_Ext(sources, "Площадки", "Публичные карточки событий.")
+Rel_R(scheduler, run, "Запускает цикл")
+Rel_R(run, adapters, "Вызывает Fetch")
+Rel_D(run, publish, "Завершает цикл после обхода")
+Rel_D(scheduler, db, "Очередь и сроки", "SQL")
+Rel_D(run, db, "Staging и журнал", "SQL")
+Rel_D(publish, db, "Атомарно публикует", "SQL")
+Rel_R(adapters, sources, "Получает данные", "HTTPS")
+UpdateLayoutConfig($c4ShapeInRow="3")

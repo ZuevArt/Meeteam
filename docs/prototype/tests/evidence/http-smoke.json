@@ -1,0 +1,15 @@
+{
+  "health": 200,
+  "deadline_rejected": 422,
+  "filter_checked": true,
+  "available_with_2_invites": true,
+  "confirm_statuses": [
+    200,
+    409
+  ],
+  "archived_loser_hidden": true,
+  "my_teams": true,
+  "non_admin_denied": 403,
+  "lab_503_pass": true,
+  "restore": "finalized|2"
+}
