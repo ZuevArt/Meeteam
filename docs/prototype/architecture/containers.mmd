@@ -1,0 +1,18 @@
+C4Container
+title C4 Container — Meeteam / Prototype 8741b23
+accTitle: Контейнеры Meeteam
+accDescr: React SPA вызывает Go API. API и процесс worker используют PostgreSQL. Worker скачивает данные внешних источников.
+Person(users, "Пользователи Meeteam", "Посетитель, кандидат, капитан, администратор.")
+System_Boundary(meeteam, "Meeteam") {
+  Container(web, "Веб-клиент", "React 18, TypeScript, Vite", "Страницы каталога, профиля, команды и администрирования.")
+  Container(api, "API и статика", "Go net/http, pgx", "Раздаёт SPA, проверяет сессии и выполняет правила набора.")
+  ContainerDb(db, "База данных", "PostgreSQL 15", "Хранит события, вакансии, заявки, составы и очередь импорта.")
+  Container(worker, "Фоновый worker", "Go, Chromium, pgx", "Импортирует карточки и проверяет сроки.")
+}
+System_Ext(sources, "Внешние площадки", "Публичные HTML и JSON.")
+Rel_D(users, web, "Работают с интерфейсом", "Браузер")
+Rel_R(web, api, "Загружает статику и вызывает API", "HTTP(S) / JSON")
+Rel_D(api, db, "Хранит каталог и набор", "SQL / TCP 5432")
+Rel_R(worker, db, "Читает очередь и публикует обновления", "SQL / TCP 5432")
+Rel_D(worker, sources, "Читает списки и детали", "HTTPS")
+UpdateLayoutConfig($c4ShapeInRow="2")

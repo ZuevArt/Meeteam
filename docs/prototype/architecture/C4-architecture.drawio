@@ -1,0 +1,523 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="context" name="1 · C4 Context">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1480" pageHeight="980" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Meeteam · системный контекст" style="text;html=1;align=left;fontStyle=1;fontSize=31;fontColor=#14322e;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="23" width="1380" height="55" />
+        </mxCell>
+        <mxCell id="subtitle" value="Prototype / 8741b23 · Хакатоны и соревнования из внешних источников" style="text;html=1;align=left;fontSize=16;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="79" width="1380" height="41" />
+        </mxCell>
+        <mxCell id="guest" value="&lt;b&gt;Посетитель&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Person]&lt;/span&gt;&lt;br&gt;Выбирает событие и команду" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#203d66;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="70" y="166" width="265" height="96" />
+        </mxCell>
+        <mxCell id="applicant" value="&lt;b&gt;Кандидат&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Person]&lt;/span&gt;&lt;br&gt;Ведёт профиль и заявки" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#203d66;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="70" y="323" width="265" height="96" />
+        </mxCell>
+        <mxCell id="captain" value="&lt;b&gt;Капитан&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Person]&lt;/span&gt;&lt;br&gt;Открывает набор и фиксирует состав" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#203d66;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="70" y="480" width="265" height="96" />
+        </mxCell>
+        <mxCell id="admin" value="&lt;b&gt;Администратор&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Person]&lt;/span&gt;&lt;br&gt;Проверяет каталог и импорт" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#203d66;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="70" y="637" width="265" height="96" />
+        </mxCell>
+        <mxCell id="system" value="&lt;b&gt;Meeteam&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Software System]&lt;/span&gt;&lt;br&gt;Каталог, вакансии и формирование состава" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#116452;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="600" y="367" width="310" height="165" />
+        </mxCell>
+        <mxCell id="sources" value="&lt;b&gt;Площадки&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[External Software Systems]&lt;/span&gt;&lt;br&gt;8 источников. Публичные списки и карточки событий" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#505b69;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1110" y="208" width="310" height="110" />
+        </mxCell>
+        <mxCell id="event" value="&lt;b&gt;Сайт организатора&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[External Software System]&lt;/span&gt;&lt;br&gt;Регистрация на событие" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#505b69;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1110" y="630" width="310" height="95" />
+        </mxCell>
+        <mxCell id="r0" value="Читает каталог" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.16;" edge="1" parent="1" source="guest" target="system">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="477" y="215" />
+              <mxPoint x="477" y="394" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r1" value="Подаёт заявки и отвечает" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.38;" edge="1" parent="1" source="applicant" target="system">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="445" y="371" />
+              <mxPoint x="445" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r2" value="Управляет набором" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.6;" edge="1" parent="1" source="captain" target="system">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="510" y="528" />
+              <mxPoint x="510" y="466" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r3" value="Модерирует источники" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.8200000000000001;" edge="1" parent="1" source="admin" target="system">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="541" y="685" />
+              <mxPoint x="541" y="502" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r5" value="Получает данные каталога" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.27;entryX=0;entryY=0.5;" edge="1" parent="1" source="system" target="sources">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="1010" y="412" />
+              <mxPoint x="1010" y="263" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="r6" value="Регистрируется у организатора" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.13;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="guest" target="event">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="105" y="139" />
+              <mxPoint x="40" y="139" />
+              <mxPoint x="40" y="804" />
+              <mxPoint x="1265" y="804" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="key" value="Тёмно-синий — люди. Зелёный — Meeteam. Серый — внешние системы. Стрелка направлена от инициатора действия." style="text;html=1;align=left;fontSize=14;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="927" width="1380" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="containers" name="2 · C4 Container">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1480" pageHeight="980" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Meeteam · контейнеры" style="text;html=1;align=left;fontStyle=1;fontSize=31;fontColor=#14322e;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="23" width="1380" height="55" />
+        </mxCell>
+        <mxCell id="subtitle" value="Prototype / 8741b23 · SPA и запросы пользователя, отдельный процесс импорта и общая БД" style="text;html=1;align=left;fontSize=16;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="79" width="1380" height="41" />
+        </mxCell>
+        <mxCell id="meeteam" value="Граница программной системы Meeteam" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="335" y="152" width="765" height="705" />
+        </mxCell>
+        <mxCell id="people" value="&lt;b&gt;Пользователи&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[People]&lt;/span&gt;&lt;br&gt;Посетитель, кандидат, капитан, администратор" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#203d66;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="48" y="237" width="230" height="109" />
+        </mxCell>
+        <mxCell id="spa" value="&lt;b&gt;Веб-приложение&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · React 18 / TS / Vite]&lt;/span&gt;&lt;br&gt;Каталог, набор, администрирование" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="380" y="225" width="280" height="105" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;API и статика&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · Go net/http / pgx]&lt;/span&gt;&lt;br&gt;Сессии, прикладные правила, HTTP API и сборка SPA" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="775" y="225" width="265" height="105" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b&gt;Worker&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · Go / Chromium / pgx]&lt;/span&gt;&lt;br&gt;Один процесс импорта, очередь в БД и фоновые проверки сроков" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="380" y="540" width="280" height="105" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;Основная БД&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · PostgreSQL 15]&lt;/span&gt;&lt;br&gt;События, заявки, составы, очередь и результаты импорта" style="shape=cylinder3;size=10;boundedLbl=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#225571;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="775" y="540" width="265" height="105" />
+        </mxCell>
+        <mxCell id="ext" value="&lt;b&gt;Внешние площадки&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[External Software Systems]&lt;/span&gt;&lt;br&gt;Публичные HTML/JSON, для части источников Chromium" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#505b69;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1153" y="690" width="270" height="105" />
+        </mxCell>
+        <mxCell id="a" value="Пользуется&lt;br&gt;браузером" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="people" target="spa">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="b" value="Статика / JSON&lt;br&gt;HTTP(S)" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="spa" target="api">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="c" value="Читает и записывает&lt;br&gt;SQL / TCP 5432" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="d" value="Очередь и публикация&lt;br&gt;SQL / TCP" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="worker" target="db">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="f" value="Загружает списки и детали · HTTPS" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="worker" target="ext">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="520" y="742" />
+              <mxPoint x="1120" y="742" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="note" value="&lt;b&gt;Доставка приложения&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;Протокол браузера&lt;/span&gt;&lt;br&gt;В production HTTPS завершает Caddy. В локальной среде API принимает HTTP напрямую." style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#f7f9fb;fontColor=#294051;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="375" y="763" width="671" height="69" />
+        </mxCell>
+        <mxCell id="key" value="Синие блоки — контейнеры приложения. PostgreSQL содержит очередь как таблицу. Caddy и тома показаны на Deployment." style="text;html=1;align=left;fontSize=14;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="927" width="1380" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="api" name="3a · C4 Component API">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1480" pageHeight="980" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Meeteam · компоненты API" style="text;html=1;align=left;fontStyle=1;fontSize=31;fontColor=#14322e;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="23" width="1380" height="55" />
+        </mxCell>
+        <mxCell id="subtitle" value="Контейнер Go net/http. Компоненты — группы ответственности внутри internal/prototype." style="text;html=1;align=left;fontSize=16;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="79" width="1380" height="41" />
+        </mxCell>
+        <mxCell id="api" value="Контейнер Go API и раздачи статики" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="85" y="260" width="1300" height="433" />
+        </mxCell>
+        <mxCell id="spa" value="&lt;b&gt;Веб-приложение&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · React / TypeScript]&lt;/span&gt;&lt;br&gt;Посылает запросы, показывает результат" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="590" y="133" width="300" height="92" />
+        </mxCell>
+        <mxCell id="http" value="&lt;b&gt;HTTP-контроллер&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · app.go]&lt;/span&gt;&lt;br&gt;Маршрутизация, права, CSRF, транзакция, JSON и request_id" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="590" y="305" width="300" height="97" />
+        </mxCell>
+        <mxCell id="a" value="HTTP(S) / JSON" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="spa" target="http">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="catalog" value="&lt;b&gt;Каталог и карточки&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · events.go + eventtext]&lt;/span&gt;&lt;br&gt;Фильтры, официальные ссылки, команды события" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="116" y="525" width="224" height="116" />
+        </mxCell>
+        <mxCell id="httpcatalog" value="Публичное чтение" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.1;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="http" target="catalog">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="228" y="442" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="auth" value="&lt;b&gt;Аккаунты и профили&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · auth.go + bcrypt]&lt;/span&gt;&lt;br&gt;Сессии, профиль, контакты и аватары" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="365" y="525" width="224" height="116" />
+        </mxCell>
+        <mxCell id="httpauth" value="Вход / профиль" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.30000000000000004;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="http" target="auth">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="477" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="teams" value="&lt;b&gt;Команды и заявки&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · teams.go · vacancies.go · application_archive.go]&lt;/span&gt;&lt;br&gt;Вакансии, подтверждения, состав и архив" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="615" y="525" width="224" height="116" />
+        </mxCell>
+        <mxCell id="httpteams" value="Действия с набором" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="http" target="teams">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="727" y="448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="admin" value="&lt;b&gt;Администрирование&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · imports.go · duplicates.go · events.go]&lt;/span&gt;&lt;br&gt;Циклы, совпадения, правки объявлений" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="865" y="525" width="224" height="116" />
+        </mxCell>
+        <mxCell id="httpadmin" value="Ручной цикл и правки" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.7000000000000001;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="http" target="admin">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="977" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lab" value="&lt;b&gt;Лаборатория источников&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · laboratory.go · internal/lab]&lt;/span&gt;&lt;br&gt;Испытания на изолированных данных" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1120" y="525" width="224" height="116" />
+        </mxCell>
+        <mxCell id="httplab" value="Только admin" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.9;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="http" target="lab">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="1232" y="442" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · PostgreSQL / pgx]&lt;/span&gt;&lt;br&gt;Профили, каталог, вакансии, заявки, циклы и результаты" style="shape=cylinder3;size=10;boundedLbl=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#225571;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="536" y="721" width="408" height="118" />
+        </mxCell>
+        <mxCell id="dbcatalog" value="Каталог / команды" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.12;entryY=0;" edge="1" parent="1" source="catalog" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="228" y="670" />
+              <mxPoint x="590" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dbauth" value="Пользователи / сессии" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.37;entryY=0;" edge="1" parent="1" source="auth" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="477" y="670" />
+              <mxPoint x="686" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dbteams" value="Связанные записи" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.62;entryY=0;" edge="1" parent="1" source="teams" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="727" y="670" />
+              <mxPoint x="782" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dbadmin" value="Каталог / циклы" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.87;entryY=0;" edge="1" parent="1" source="admin" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="977" y="670" />
+              <mxPoint x="878" y="670" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="key" value="Светло-зелёный — компонент. База показана как зависимость вне процесса API. Лаборатория не публикует данные каталога." style="text;html=1;align=left;fontSize=14;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="927" width="1380" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="worker" name="3b · C4 Component Worker">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1480" pageHeight="980" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Meeteam · компоненты worker" style="text;html=1;align=left;fontStyle=1;fontSize=31;fontColor=#14322e;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="23" width="1380" height="55" />
+        </mxCell>
+        <mxCell id="subtitle" value="Контейнер Go worker. Для версии 8741b23 запуск одного активного экземпляра обеспечивается блокировкой PostgreSQL." style="text;html=1;align=left;fontSize=16;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="79" width="1380" height="41" />
+        </mxCell>
+        <mxCell id="worker" value="Контейнер Go worker" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="70" y="155" width="1035" height="515" />
+        </mxCell>
+        <mxCell id="sched" value="&lt;b&gt;Планировщик&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · imports.go / workerTick]&lt;/span&gt;&lt;br&gt;Очередь циклов и фоновая обработка сроков" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="115" y="250" width="245" height="116" />
+        </mxCell>
+        <mxCell id="runner" value="&lt;b&gt;Оркестратор импорта&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · imports.go / runCycle]&lt;/span&gt;&lt;br&gt;Тайм-ауты, параллелизм, нормализация, staging" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="454" y="250" width="260" height="116" />
+        </mxCell>
+        <mxCell id="adapters" value="&lt;b&gt;Реестр и адаптеры&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · sources / importer / adapters]&lt;/span&gt;&lt;br&gt;Контракт Fetch, HTML/JSON, отдельный слот Chromium" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="807" y="250" width="260" height="116" />
+        </mxCell>
+        <mxCell id="pub" value="&lt;b&gt;Публикация&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Component · finishCycle / CompareEvents]&lt;/span&gt;&lt;br&gt;Сопоставление, транзакция публикации и очередь модерации" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e2f1ed;fontColor=#173b34;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="470" y="485" width="370" height="124" />
+        </mxCell>
+        <mxCell id="www" value="&lt;b&gt;Публичные площадки&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[External Software Systems]&lt;/span&gt;&lt;br&gt;Данные источников" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#505b69;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1138" y="250" width="225" height="116" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;PostgreSQL&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container · PostgreSQL 15]&lt;/span&gt;&lt;br&gt;Циклы, исходы, staging, снимок каталога" style="shape=cylinder3;size=10;boundedLbl=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#225571;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="461" y="760" width="454" height="107" />
+        </mxCell>
+        <mxCell id="a" value="Запускает&lt;br&gt;цикл" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="sched" target="runner">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="b" value="Fetch" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="runner" target="adapters">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="c" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="adapters" target="www">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="d" value="После обхода&lt;br&gt;источников" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.34;entryY=0;" edge="1" parent="1" source="runner" target="pub">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="e" value="Очередь и сроки · SQL" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.12;entryY=0;" edge="1" parent="1" source="sched" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="236" y="708" />
+              <mxPoint x="516" y="708" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="f" value="Staging · SQL" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.87;exitY=1;entryX=0.88;entryY=0;" edge="1" parent="1" source="runner" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="680" y="422" />
+              <mxPoint x="1080" y="422" />
+              <mxPoint x="1080" y="708" />
+              <mxPoint x="860" y="708" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="g" value="Атомарно публикует · SQL" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.6;exitY=1;entryX=0.6;entryY=0;" edge="1" parent="1" source="pub" target="db">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="key" value="Один процесс worker. Сравнение совпадений относится к публикации. Введённые вручную правки имеют приоритет." style="text;html=1;align=left;fontSize=14;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="927" width="1380" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="deploy-local" name="4a · Deployment локально">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1480" pageHeight="980" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Meeteam · локальное развёртывание" style="text;html=1;align=left;fontStyle=1;fontSize=31;fontColor=#14322e;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="23" width="1380" height="55" />
+        </mxCell>
+        <mxCell id="subtitle" value="Windows / Docker Desktop. Базовый Compose слушает 8080. Локальный compose.override.yaml задаёт 18080." style="text;html=1;align=left;fontSize=16;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="79" width="1380" height="41" />
+        </mxCell>
+        <mxCell id="host" value="Рабочая машина · Windows / Docker Desktop" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="67" y="139" width="1330" height="744" />
+        </mxCell>
+        <mxCell id="net" value="Docker Engine · сеть проекта Compose" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="402" y="225" width="933" height="475" />
+        </mxCell>
+        <mxCell id="browser" value="&lt;b&gt;SPA в браузере&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · React]&lt;/span&gt;&lt;br&gt;Два изолированных профиля для показа" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="111" y="315" width="242" height="105" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;api&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · app/server]&lt;/span&gt;&lt;br&gt;Внутри :8080; порт хоста привязан к loopback" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="440" y="315" width="245" height="105" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b&gt;worker&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · app/worker]&lt;/span&gt;&lt;br&gt;Очередь, адаптеры и сроки" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="776" y="263" width="245" height="105" />
+        </mxCell>
+        <mxCell id="init" value="&lt;b&gt;init&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Deployment Job · app/manage admin]&lt;/span&gt;&lt;br&gt;Миграции и создание администратора" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="480" y="551" width="270" height="105" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;db&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · PostgreSQL 15]&lt;/span&gt;&lt;br&gt;Внутренний порт 5432" style="shape=cylinder3;size=10;boundedLbl=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#225571;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1061" y="440" width="241" height="105" />
+        </mxCell>
+        <mxCell id="volume" value="&lt;b&gt;postgres&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Docker Volume]&lt;/span&gt;&lt;br&gt;Постоянные данные БД" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1050" y="744" width="257" height="94" />
+        </mxCell>
+        <mxCell id="dumps" value="&lt;b&gt;data/backups&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Bind Mount]&lt;/span&gt;&lt;br&gt;Дампы из /app/data/backups" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="462" y="744" width="282" height="94" />
+        </mxCell>
+        <mxCell id="a" value="HTTP loopback" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="browser" target="api">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="b" value="SQL / TCP" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.87;exitY=1;entryX=0;entryY=0.28;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="653" y="473" />
+              <mxPoint x="995" y="473" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="c" value="SQL / TCP" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.98;exitY=0.5;entryX=0.5;entryY=0;" edge="1" parent="1" source="worker" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="1181" y="315" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="d" value="SQL / TCP" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.75;" edge="1" parent="1" source="init" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="980" y="604" />
+              <mxPoint x="980" y="516" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e" value="Хранит PGDATA" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="db" target="volume">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="f" value="Дампы" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.07;exitY=1;entryX=0.1;entryY=0;" edge="1" parent="1" source="api" target="dumps">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="440" y="450" />
+              <mxPoint x="440" y="713" />
+              <mxPoint x="490" y="713" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="key" value="Порядок запуска: db healthy → init exit 0 → api healthy → worker. Worker обращается к внешним площадкам по HTTPS." style="text;html=1;align=left;fontSize=14;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="927" width="1380" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="deploy-prod" name="4b · Deployment production">
+    <mxGraphModel dx="1400" dy="850" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1480" pageHeight="980" arrows="1" connect="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Meeteam · целевое развёртывание" style="text;html=1;align=left;fontStyle=1;fontSize=31;fontColor=#14322e;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="23" width="1380" height="55" />
+        </mxCell>
+        <mxCell id="subtitle" value="Linux + Docker Compose v2. Исполняемые параметры и команды приведены в инструкции к compose.production.yaml." style="text;html=1;align=left;fontSize=16;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="79" width="1380" height="41" />
+        </mxCell>
+        <mxCell id="client" value="Устройство пользователя" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="53" y="183" width="272" height="245" />
+        </mxCell>
+        <mxCell id="spa" value="&lt;b&gt;SPA в браузере&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · React]&lt;/span&gt;&lt;br&gt;Домен сервиса и JSON API" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="75" y="245" width="228" height="108" />
+        </mxCell>
+        <mxCell id="host" value="Сервер Linux · Docker Compose · проект meeteam-production" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="441" y="144" width="984" height="724" />
+        </mxCell>
+        <mxCell id="net" value="Приватная сеть Compose" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingTop=11;spacingLeft=14;dashed=1;dashPattern=6 4;fillColor=#f6faf9;strokeColor=#73968e;fontStyle=1;fontColor=#173b34;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="470" y="212" width="923" height="495" />
+        </mxCell>
+        <mxCell id="caddy" value="&lt;b&gt;edge&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Infrastructure Node · Caddy 2]&lt;/span&gt;&lt;br&gt;TLS, порты хоста 80/443" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="500" y="292" width="236" height="105" />
+        </mxCell>
+        <mxCell id="api" value="&lt;b&gt;api&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · Go / React static]&lt;/span&gt;&lt;br&gt;HTTP 8080 внутри сети" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="830" y="292" width="235" height="105" />
+        </mxCell>
+        <mxCell id="db" value="&lt;b&gt;db&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · PostgreSQL 15]&lt;/span&gt;&lt;br&gt;TCP 5432 внутри сети" style="shape=cylinder3;size=10;boundedLbl=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#225571;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1153" y="292" width="211" height="105" />
+        </mxCell>
+        <mxCell id="worker" value="&lt;b&gt;worker&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Container Instance · Go + Chromium]&lt;/span&gt;&lt;br&gt;Импорт и фоновые задачи" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#266e8a;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="734" y="528" width="245" height="105" />
+        </mxCell>
+        <mxCell id="init" value="&lt;b&gt;init&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Deployment Job · app/manage admin]&lt;/span&gt;&lt;br&gt;Миграции и администратор" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1123" y="528" width="245" height="105" />
+        </mxCell>
+        <mxCell id="www" value="&lt;b&gt;Источники&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[External Software Systems]&lt;/span&gt;&lt;br&gt;Публичный HTTPS" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#505b69;fontColor=#ffffff;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="66" y="540" width="238" height="101" />
+        </mxCell>
+        <mxCell id="cert" value="&lt;b&gt;certificates + proxy_config&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Docker Volumes]&lt;/span&gt;&lt;br&gt;Данные Caddy" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="482" y="747" width="280" height="85" />
+        </mxCell>
+        <mxCell id="backup" value="&lt;b&gt;backups&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Docker Volume]&lt;/span&gt;&lt;br&gt;Приватные дампы PostgreSQL" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="786" y="747" width="271" height="85" />
+        </mxCell>
+        <mxCell id="disk" value="&lt;b&gt;database&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;font-size:12px&quot;&gt;[Docker Volume]&lt;/span&gt;&lt;br&gt;PGDATA" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=7;strokeColor=none;fillColor=#e8edf4;fontColor=#21364f;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="1084" y="747" width="283" height="85" />
+        </mxCell>
+        <mxCell id="a" value="HTTPS 443 / HTTP 80" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="spa" target="caddy">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="b" value="HTTP 8080" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="caddy" target="api">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="c" value="SQL / TCP" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="d" value="SQL / TCP" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.4;entryX=0;entryY=0.76;" edge="1" parent="1" source="worker" target="db">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="1080" y="570" />
+              <mxPoint x="1080" y="372" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e" value="Миграции · SQL" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="init" target="db">
+          <mxGeometry as="geometry" relative="1" x="0" />
+        </mxCell>
+        <mxCell id="f" value="Импорт · HTTPS" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="worker" target="www">
+          <mxGeometry as="geometry" relative="1" x="0.45" />
+        </mxCell>
+        <mxCell id="g" value="TLS и конфигурация" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.1;exitY=1;entryX=0.15;entryY=0;" edge="1" parent="1" source="caddy" target="cert">
+          <mxGeometry as="geometry" relative="1" x="-0.48">
+            <Array as="points">
+              <mxPoint x="520" y="435" />
+              <mxPoint x="510" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="h" value="Дампы" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.7;exitY=1;entryX=0.75;entryY=0;" edge="1" parent="1" source="api" target="backup">
+          <mxGeometry as="geometry" relative="1" x="0.5">
+            <Array as="points">
+              <mxPoint x="995" y="456" />
+              <mxPoint x="1020" y="720" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="i" value="PGDATA" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;html=1;rounded=0;endArrow=block;endFill=1;strokeColor=#46667a;strokeWidth=1.5;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.85;entryX=0.95;entryY=0;" edge="1" parent="1" source="db" target="disk">
+          <mxGeometry as="geometry" relative="1" x="0">
+            <Array as="points">
+              <mxPoint x="1381" y="381" />
+              <mxPoint x="1381" y="723" />
+              <mxPoint x="1353" y="723" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="key" value="Только edge публикует порты. DATABASE_URL использует внутреннюю сеть. Внешняя защищённая копия дампа выполняется оператором." style="text;html=1;align=left;fontSize=14;fontColor=#44596b;" vertex="1" parent="1">
+          <mxGeometry as="geometry" x="50" y="927" width="1380" height="31" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
