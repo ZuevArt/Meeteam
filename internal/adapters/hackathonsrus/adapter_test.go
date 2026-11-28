@@ -41,3 +41,28 @@ func TestFeedFixturePreservesEventAndRegistrationDates(t *testing.T) {
 		t.Fatal("registration lost", event)
 	}
 }
+
+func TestNamedAndNumericDatesKeepRegistrationSeparate(t *testing.T) {
+	loc := time.FixedZone("MSK", 10800)
+	for _, text := range []string{"Регистрация до 15 november 2026. Даты проведения: 21–23 november 2026.", "Регистрация до 15.11.2026. Даты проведения: 21–23.11.2026.", "Registration closes November 15, 2026. Event dates: November 21–23, 2026."} {
+		start, end, _ := parseEventDates(text, 2026, loc)
+		deadline := parseRegistrationDeadline(text, 2026, loc)
+		if start == nil || end == nil || deadline == nil || start.Day() != 21 || end.Day() != 23 || deadline.Day() != 15 {
+			t.Fatal(text, start, end, deadline)
+		}
+	}
+	if start, _, _ := parseEventDates("Регистрация до 21 ноября 2026", 2026, loc); start != nil {
+		t.Fatal("registration became event start", start)
+	}
+}
+
+func TestOnlyOneEventRangeSuppliesEndDate(t *testing.T) {
+	start, end, _ := parseEventDates("Креатон проводится 21–23 November 2026", 2026, time.UTC)
+	if start == nil || end == nil || end.Day() != 23 {
+		t.Fatal(start, end)
+	}
+	_, end, _ = parseEventDates("4–6 дек 2026 отбор. 15–19 фев 2027 финал.", 2026, time.UTC)
+	if end != nil {
+		t.Fatal("stage end became the whole event's end", end)
+	}
+}

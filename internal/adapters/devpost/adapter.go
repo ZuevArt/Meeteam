@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"meeteam/internal/eventdate"
 	"meeteam/internal/model"
 )
 
@@ -122,7 +123,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://devpost.com/hackathons",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "devpost-public-api-v1",
+		AdapterVersion: "devpost-public-api-v2",
 	}
 }
 
@@ -311,6 +312,9 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 }
 
 func parseSubmissionPeriod(value string) (time.Time, time.Time, error) {
+	if matches := eventdate.FindAll(value, 2000, time.UTC); len(matches) == 1 && matches[0].ExplicitYear && strings.TrimSpace(value[:matches[0].From]) == "" && strings.TrimSpace(value[matches[0].To:]) == "" {
+		return matches[0].Start, matches[0].End, nil
+	}
 	normalized := cleanText(value)
 	normalized = strings.NewReplacer("–", "-", "—", "-").Replace(normalized)
 	if match := crossMonthRE.FindStringSubmatch(normalized); match != nil {

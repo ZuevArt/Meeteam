@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/jackc/pgx/v5"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/importer"
 	"meeteam/internal/model"
 	sourceRegistry "meeteam/internal/sources"
@@ -188,6 +189,19 @@ func CompareEvents(a, b model.Event) Similarity {
 func Similar(a, b model.Event) bool { return CompareEvents(a, b).Similar }
 
 func publish(q *request, event model.Event, canonical string) error {
+	event.Description = eventtext.Plain(event.Description)
+	event.Summary = eventtext.Plain(event.Summary)
+	if contains(event.ParsingNotes, eventtext.DetailUnavailableNote) {
+		var oldDescription, oldSummary string
+		err := q.tx.QueryRow(q, `SELECT COALESCE(data->>'description',''),COALESCE(data->>'summary','') FROM events WHERE id=$1`, event.ID).Scan(&oldDescription, &oldSummary)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if oldDescription = eventtext.Plain(oldDescription); oldDescription != "" {
+			event.Description = oldDescription
+			event.Summary = eventtext.Plain(oldSummary)
+		}
+	}
 	event.IsTest = model.IsTestEvent(event)
 	if canonical != event.ID {
 		var targetTest bool

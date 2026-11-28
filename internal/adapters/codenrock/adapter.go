@@ -17,14 +17,15 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/chromedp/chromedp"
 
+	"meeteam/internal/eventdate"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
 const defaultCatalogURL = "https://codenrock.com/contests"
 
 var (
-	spacesRE   = regexp.MustCompile(`\s+`)
-	fullDateRE = regexp.MustCompile(`(?i)([0-3]?\d)\s+(январ(?:я|ь)|феврал(?:я|ь)|март(?:а)?|апрел(?:я|ь)|ма(?:я|й)|июн(?:я|ь)|июл(?:я|ь)|август(?:а)?|сентябр(?:я|ь)|октябр(?:я|ь)|ноябр(?:я|ь)|декабр(?:я|ь))\s+(\d{4})`)
+	spacesRE = regexp.MustCompile(`\s+`)
 )
 
 type Config struct {
@@ -97,7 +98,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://codenrock.com/",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "codenrock-rendered-v1",
+		AdapterVersion: "codenrock-rendered-v2",
 	}
 }
 
@@ -319,7 +320,7 @@ func normalizeCard(card rawCard, observedAt, today time.Time, location *time.Loc
 		SourceName:             "Codenrock",
 		SourceEventID:          card.Slug,
 		Title:                  card.Title,
-		Description:            card.Description,
+		Description:            eventtext.Plain(card.Description),
 		StartAt:                &startAt,
 		EndAt:                  &endAt,
 		StartPrecision:         "date",
@@ -383,18 +384,14 @@ func parseMonthLabel(label string, location *time.Location) (time.Time, bool) {
 }
 
 func parseRussianDates(text string, location *time.Location) []time.Time {
-	matches := fullDateRE.FindAllStringSubmatch(text, -1)
-	result := make([]time.Time, 0, len(matches))
-	for _, match := range matches {
-		day, dayErr := strconv.Atoi(match[1])
-		month, monthOK := russianMonth(match[2])
-		year, yearErr := strconv.Atoi(match[3])
-		if dayErr != nil || yearErr != nil || !monthOK || day < 1 || day > 31 {
+	result := []time.Time{}
+	for _, m := range eventdate.FindAll(text, 2000, location) {
+		if !m.ExplicitYear {
 			continue
 		}
-		parsed := time.Date(year, month, day, 0, 0, 0, 0, location)
-		if parsed.Day() == day && parsed.Month() == month {
-			result = append(result, parsed)
+		result = append(result, m.Start)
+		if !m.End.Equal(m.Start) {
+			result = append(result, m.End)
 		}
 	}
 	return result
