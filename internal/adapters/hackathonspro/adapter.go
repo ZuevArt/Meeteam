@@ -20,6 +20,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
+	"meeteam/internal/eventdate"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -40,8 +42,8 @@ var (
 	sameMonthRE      = regexp.MustCompile(`(?i)([0-3]?\d)\s*(?:[-–—]|по)\s*([0-3]?\d)\s+` + ruMonthPattern + `(?:\s+(\d{4}))?`)
 	monthRangeRE     = regexp.MustCompile(`(?i)` + ruMonthPattern + `(?:\s+(\d{4}))?\s*(?:[-–—]|по)\s*` + ruMonthPattern + `(?:\s+(\d{4}))?`)
 	singleDateRE     = regexp.MustCompile(`(?i)([0-3]?\d)\s+` + ruMonthPattern + `(?:\s+(\d{4}))?`)
-	eventDateLabelRE = regexp.MustCompile(`(?i)(?:^|\s)дат[аы]\s*:\s*`)
-	registrationRE   = regexp.MustCompile(`(?i)(?:регистрац(?:ия|ии|ию)[^.!?]{0,45}?(?:до|закроется|закрывается)|(?:успей\s+)?подать\s+заявк[уа]\s+до|заявки\s+до)\s*`)
+	eventDateLabelRE = regexp.MustCompile(`(?i)(?:^|\s)(?:дат[аы]|event dates?)\s*:\s*`)
+	registrationRE   = regexp.MustCompile(`(?i)(?:регистрац(?:ия|ии|ию)[^.!?]{0,45}?(?:до|закроется|закрывается)|(?:успей\s+)?подать\s+заявк[уа]\s+до|заявки\s+до|registration\s+(?:closes|ends|until|deadline)(?:\s+on)?|applications\s+(?:close|until|by))\s*`)
 )
 
 type Config struct {
@@ -148,7 +150,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://hackathons.pro/",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "hackathonspro-tilda-v2",
+		AdapterVersion: "hackathonspro-tilda-v3",
 	}
 }
 
@@ -303,8 +305,9 @@ func (a *Adapter) buildEvent(ctx context.Context, index int, summary feedPost, t
 	}
 
 	plainText := htmlToText(post.Text)
-	description := htmlToText(post.Descr)
-	dateText := eventDateText(plainText, description)
+	description := eventtext.Plain(post.Text)
+	summaryText := eventtext.Plain(post.Descr)
+	dateText := eventDateText(plainText, summaryText)
 	referenceYear := a.now().In(location).Year()
 	startAt, endAt, precision, dateNote := parseEventRange(dateText, referenceYear, location)
 	if startAt == nil || endAt == nil {
@@ -316,7 +319,7 @@ func (a *Adapter) buildEvent(ctx context.Context, index int, summary feedPost, t
 	deadlineAt := parseRegistrationDeadline(plainText, startAt.Year(), location)
 
 	if description == "" {
-		description = truncateRunes(plainText, 360)
+		description = summaryText
 	}
 	tags := detectTags(title + " " + description + " " + plainText)
 	observedAt := a.now().UTC()
@@ -338,6 +341,7 @@ func (a *Adapter) buildEvent(ctx context.Context, index int, summary feedPost, t
 		SourceEventID:          post.UID,
 		Title:                  title,
 		Description:            description,
+		Summary:                summaryText,
 		StartAt:                startAt,
 		EndAt:                  endAt,
 		StartPrecision:         precision,
@@ -390,11 +394,33 @@ func eventDateText(plainText, description string) string {
 		}
 		return truncateRunes(cleanText(window), 180)
 	}
+	if len(eventdate.FindAll(description, 2000, time.UTC)) > 0 || monthRangeRE.MatchString(description) {
+		return truncateRunes(description, 300)
+	}
+	for _, m := range eventdate.FindAll(plainText, 2000, time.UTC) {
+		prefix := strings.ToLower(plainText[max(0, m.From-140):m.From])
+		registration := false
+		for _, word := range []string{"регистрац", "заявк", "registration", "applications"} {
+			if i := strings.LastIndex(prefix, word); i >= 0 && len(prefix)-i < 100 {
+				registration = true
+			}
+		}
+		if !registration {
+			return plainText[m.From:m.To]
+		}
+	}
 	return truncateRunes(description, 180)
 }
 
 func parseEventRange(text string, referenceYear int, location *time.Location) (*time.Time, *time.Time, string, string) {
 	text = cleanText(text)
+	if matches := eventdate.FindAll(text, referenceYear, location); len(matches) > 0 {
+		m := matches[0]
+		prefix := strings.ToLower(text[max(0, m.From-20):m.From])
+		if !strings.Contains(prefix, "до ") && !strings.Contains(prefix, "until ") {
+			return &m.Start, &m.End, "date", "calendar range parsed from numeric or named-month dates"
+		}
+	}
 	if match := crossMonthRE.FindStringSubmatch(text); match != nil {
 		startDay, startMonth, startOK := parsedDayMonth(match[1], match[2])
 		endDay, endMonth, endOK := parsedDayMonth(match[3], match[4])
@@ -468,15 +494,10 @@ func parseRegistrationDeadline(text string, referenceYear int, location *time.Lo
 	if len([]rune(window)) > 120 {
 		window = string([]rune(window)[:120])
 	}
-	dateMatch := singleDateRE.FindStringSubmatch(window)
-	if dateMatch == nil {
-		return nil
+	if matches := eventdate.FindAll(window, referenceYear, location); len(matches) > 0 {
+		return &matches[0].End
 	}
-	day, month, ok := parsedDayMonth(dateMatch[1], dateMatch[2])
-	if !ok {
-		return nil
-	}
-	return validDate(parsedYear(dateMatch[3], referenceYear), month, day, location)
+	return nil
 }
 
 func parsedDayMonth(dayText, monthText string) (int, time.Month, bool) {

@@ -17,6 +17,7 @@ import (
 	"sync"
 	"time"
 
+	"meeteam/internal/eventdate"
 	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
@@ -139,7 +140,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://devfolio.co/hackathons",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "devfolio-public-search-v1",
+		AdapterVersion: "devfolio-public-search-v2",
 	}
 }
 
@@ -327,16 +328,16 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 	if title == "" {
 		return reject("missing title")
 	}
-	startAt, err := time.Parse(time.RFC3339, strings.TrimSpace(raw.StartsAt))
-	if err != nil {
+	startAt, precision, startOK := eventdate.Parse(raw.StartsAt, time.UTC)
+	if !startOK {
 		return reject("missing or invalid start date")
 	}
-	endAt, err := time.Parse(time.RFC3339, strings.TrimSpace(raw.EndsAt))
-	if err != nil || endAt.Before(startAt) {
+	endAt, _, endOK := eventdate.Parse(raw.EndsAt, time.UTC)
+	if !endOK || endAt.Before(startAt) {
 		return reject("missing or invalid end date")
 	}
-	deadline, err := time.Parse(time.RFC3339, strings.TrimSpace(raw.Setting.RegistrationEndsAt))
-	if err != nil {
+	deadline, _, deadlineOK := eventdate.Parse(raw.Setting.RegistrationEndsAt, time.UTC)
+	if !deadlineOK {
 		return reject("missing or invalid registration deadline")
 	}
 	if !deadline.After(observedAt) {
@@ -386,7 +387,7 @@ func normalizeEvent(raw rawHackathon, observedAt time.Time) (model.Event, *model
 		Description:            description,
 		StartAt:                &startAt,
 		EndAt:                  &endAt,
-		StartPrecision:         "datetime",
+		StartPrecision:         precision,
 		RegistrationStartAt:    optionalDate(raw.Setting.RegistrationStartsAt),
 		RegistrationDeadlineAt: &deadline,
 		ListingExpiresAt:       &listingExpiry,
@@ -445,8 +446,8 @@ func appendUnique(values *[]string, value string) {
 }
 
 func optionalDate(value string) *time.Time {
-	t, e := time.Parse(time.RFC3339, value)
-	if e != nil {
+	t, _, ok := eventdate.Parse(value, time.UTC)
+	if !ok {
 		return nil
 	}
 	return &t

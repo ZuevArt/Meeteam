@@ -6,6 +6,7 @@ require (
 	github.com/PuerkitoBio/goquery v1.10.3
 	github.com/chromedp/chromedp v0.14.2
 	github.com/jackc/pgx/v5 v5.7.2
+	github.com/yuin/goldmark v1.7.13
 	golang.org/x/crypto v0.37.0
 )
 

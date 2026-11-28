@@ -74,3 +74,15 @@ func TestLiveTildaHostFixtureAndExactHostValidation(t *testing.T) {
 		t.Fatal("event date changed", result.Events[0])
 	}
 }
+
+func TestNamedAndNumericEventRanges(t *testing.T) {
+	for _, text := range []string{"Дата: 21–23 november 2026. Формат: онлайн.", "Дата: 21.11.2026 — 23.11.2026. Формат: онлайн.", "Event dates: November 21–23, 2026."} {
+		start, end, precision, _ := parseEventRange(eventDateText(text, "Описание команды"), 2026, time.UTC)
+		if start == nil || end == nil || start.Day() != 21 || end.Day() != 23 || precision != "date" {
+			t.Fatal(text, start, end, precision)
+		}
+	}
+	if got := parseRegistrationDeadline("Registration closes 15 November 2026", 2026, time.UTC); got == nil || got.Day() != 15 {
+		t.Fatal(got)
+	}
+}
