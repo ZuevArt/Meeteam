@@ -1,0 +1,12 @@
+Meeteam Prototype — журнал среды, 2026-11-28 (Europe/Moscow)
+commit: 8741b239cc003c2f0a7c97896014b7c02897ceb8
+image: sha256:9a1c928ae4e422aba5180ed7076ba8ddd0852f34c874b96765a0aa61ef87fdd7
+build: Dockerfile из чистой копии коммита, Go API, React и Go worker
+environment: Docker Desktop, PostgreSQL 15, Caddy 2, отдельная БД
+HTTP: 308 Permanent Redirect, Server: Caddy
+HTTPS: GET /api/health, HTTP 200, {"database":true,"status":"ok"}
+TLS: для HTTP-клиента проверены имя localhost и цепочка локального CA
+restore: изолированная новая PostgreSQL, контрольная строка finalized|2
+UI: Chromium 158.0.8127.37, доверие локальному сертификату задано только в тестовом контексте Chromium
+corrected staging origin: https://localhost:28443
+scope: проверка без публичного DNS и публичного сертификата

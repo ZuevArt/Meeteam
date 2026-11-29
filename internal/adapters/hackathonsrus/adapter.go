@@ -20,6 +20,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
+	"meeteam/internal/eventdate"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -35,10 +37,8 @@ var (
 	tagsRE   = regexp.MustCompile(`(?s)<[^>]+>`)
 	breaksRE = regexp.MustCompile(`(?i)<br\s*/?>|</(?:div|p|li|h[1-6]|ul|ol)>`)
 
-	ruMonthPattern = `(январ(?:я|ь)|феврал(?:я|ь)|март(?:а)?|апрел(?:я|ь)|ма(?:я|й)|июн(?:я|ь)|июл(?:я|ь)|август(?:а)?|сентябр(?:я|ь)|октябр(?:я|ь)|ноябр(?:я|ь)|декабр(?:я|ь))`
-	dayMonthRE     = regexp.MustCompile(`(?i)([0-3]?\d)(?:\s*(?:[-–—]|по)\s*[0-3]?\d)?\s+` + ruMonthPattern + `(?:\s+(\d{4}))?`)
-	startLabelRE   = regexp.MustCompile(`(?i)(?:даты?\s+проведения|как\s+(?:будет\s+)?проход(?:ит|ить)\s+(?:хакатон|соревнование)|этапы\s+соревнования|отборочн(?:ый|ого)\s+(?:этап|тур)|очный\s+хакатон|хакатон\s+(?:пройдет|пройдёт|состоится|продлится)|финал\s+(?:пройдет|пройдёт|состоится)|соревновани[ея]\s+(?:пройдет|пройдёт|состоится))\s*[:?]?\s*`)
-	registrationRE = regexp.MustCompile(`(?i)регистрац(?:ия|ии|ию)\s+(?:открыта\s+)?(?:до|закроется|закрывается)\s*`)
+	startLabelRE   = regexp.MustCompile(`(?i)(?:event\s+dates?|dates?\s+of\s+(?:the\s+)?event|даты?\s+проведения|как\s+(?:будет\s+)?проход(?:ит|ить)\s+(?:хакатон|соревнование)|этапы\s+соревнования|отборочн(?:ый|ого)\s+(?:этап|тур)|очный\s+хакатон|хакатон\s+(?:пройдет|пройдёт|состоится|продлится)|финал\s+(?:пройдет|пройдёт|состоится)|соревновани[ея]\s+(?:пройдет|пройдёт|состоится))\s*[:?]?\s*`)
+	registrationRE = regexp.MustCompile(`(?i)(?:регистрац(?:ия|ии|ию)[^.!?]{0,45}?(?:до|закроется|закрывается)|(?:при[её]м\s+)?заявки?\s+до|registration\s+(?:closes|ends|until|deadline)(?:\s+on)?|applications\s+(?:close|until|by))\s*:?\s*`)
 )
 
 type Config struct {
@@ -146,7 +146,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://www.хакатоны.рус/",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "hackathonsrus-tilda-v1",
+		AdapterVersion: "hackathonsrus-tilda-v2",
 	}
 }
 
@@ -298,7 +298,7 @@ func (a *Adapter) buildEvent(ctx context.Context, index int, summary feedPost, l
 		referenceYear = listingAt.Year()
 	}
 	plainText := htmlToText(post.Text)
-	startAt, startNote := parseStartDate(plainText, referenceYear, location)
+	startAt, endAt, startNote := parseEventDates(plainText, referenceYear, location)
 	if startAt == nil {
 		return reject("event start date was not found in the source text")
 	}
@@ -310,9 +310,10 @@ func (a *Adapter) buildEvent(ctx context.Context, index int, summary feedPost, l
 			tags = append(tags, value)
 		}
 	}
-	description := cleanText(post.Descr)
+	description := eventtext.Plain(post.Text)
+	summaryText := eventtext.Plain(post.Descr)
 	if description == "" {
-		description = truncateRunes(plainText, 360)
+		description = summaryText
 	}
 
 	now := a.now().UTC()
@@ -325,7 +326,9 @@ func (a *Adapter) buildEvent(ctx context.Context, index int, summary feedPost, l
 		SourceEventID:          post.UID,
 		Title:                  title,
 		Description:            description,
+		Summary:                summaryText,
 		StartAt:                startAt,
+		EndAt:                  endAt,
 		StartPrecision:         "date",
 		RegistrationDeadlineAt: deadlineAt,
 		ListingExpiresAt:       listingAt,
@@ -455,109 +458,54 @@ func parseTildaDate(value string, location *time.Location) *time.Time {
 	return &parsed
 }
 
-func parseStartDate(text string, referenceYear int, location *time.Location) (*time.Time, string) {
+func parseEventDates(text string, referenceYear int, location *time.Location) (*time.Time, *time.Time, string) {
 	if label := startLabelRE.FindStringIndex(text); label != nil {
-		window := text[label[1]:]
-		if len(window) > 240 {
-			window = window[:240]
-		}
-		if parsed := parseFirstRussianDate(window, referenceYear, location); parsed != nil {
-			return parsed, "start date parsed from an explicit event-date label"
+		window := truncateRunes(text[label[1]:], 240)
+		if matches := eventdate.FindAll(window, referenceYear, location); len(matches) > 0 {
+			m := matches[0]
+			var end *time.Time
+			if m.End.After(m.Start) {
+				end = &m.End
+			}
+			return &m.Start, end, "event dates parsed from an explicit event-date label"
 		}
 	}
-
-	if parsed := parseFirstNonRegistrationDate(text, referenceYear, location); parsed != nil {
-		return parsed, "start date parsed heuristically from the first date expression"
+	candidates := []eventdate.Match{}
+	for _, m := range eventdate.FindAll(text, referenceYear, location) {
+		prefix := strings.ToLower(text[max(0, m.From-140):m.From])
+		if !registrationContext(prefix) {
+			candidates = append(candidates, m)
+		}
 	}
-	return nil, ""
+	if len(candidates) > 0 {
+		m := candidates[0]
+		var end *time.Time
+		if len(candidates) == 1 && m.End.After(m.Start) {
+			end = &m.End
+		}
+		return &m.Start, end, "event dates parsed from non-registration date expressions; stage end is not used as event end"
+	}
+	return nil, nil, ""
 }
-
-func parseFirstNonRegistrationDate(text string, referenceYear int, location *time.Location) *time.Time {
-	for _, match := range dayMonthRE.FindAllStringSubmatchIndex(text, -1) {
-		start := match[0]
-		contextStart := start - 100
-		if contextStart < 0 {
-			contextStart = 0
+func registrationContext(prefix string) bool {
+	for _, word := range []string{"регистрац", "заявк", "registration", "applications"} {
+		if i := strings.LastIndex(prefix, word); i >= 0 && len(prefix)-i < 100 {
+			return true
 		}
-		prefix := strings.ToLower(text[contextStart:start])
-		if registrationIndex := strings.LastIndex(prefix, "регистрац"); registrationIndex >= 0 && len(prefix)-registrationIndex < 70 {
-			continue
-		}
-		if parsed := parseFirstRussianDate(text[start:], referenceYear, location); parsed != nil {
-			return parsed
-		}
+	}
+	return false
+}
+func parseRegistrationDeadline(text string, referenceYear int, location *time.Location) *time.Time {
+	if label := registrationRE.FindStringIndex(text); label != nil {
+		return parseCalendarDeadline(truncateRunes(text[label[1]:], 140), referenceYear, location)
 	}
 	return nil
 }
-
-func parseRegistrationDeadline(text string, referenceYear int, location *time.Location) *time.Time {
-	match := registrationRE.FindStringIndex(text)
-	if match == nil {
-		return nil
+func parseCalendarDeadline(text string, referenceYear int, location *time.Location) *time.Time {
+	if matches := eventdate.FindAll(text, referenceYear, location); len(matches) > 0 {
+		return &matches[0].End
 	}
-	window := text[match[1]:]
-	if len(window) > 120 {
-		window = window[:120]
-	}
-	return parseFirstRussianDate(window, referenceYear, location)
-}
-
-func parseFirstRussianDate(text string, referenceYear int, location *time.Location) *time.Time {
-	match := dayMonthRE.FindStringSubmatch(text)
-	if match == nil {
-		return nil
-	}
-	day, err := strconv.Atoi(match[1])
-	if err != nil || day < 1 || day > 31 {
-		return nil
-	}
-	month, ok := russianMonth(match[2])
-	if !ok {
-		return nil
-	}
-	year := referenceYear
-	if match[3] != "" {
-		if parsedYear, err := strconv.Atoi(match[3]); err == nil {
-			year = parsedYear
-		}
-	}
-	parsed := time.Date(year, month, day, 0, 0, 0, 0, location)
-	if parsed.Day() != day || parsed.Month() != month {
-		return nil
-	}
-	return &parsed
-}
-
-func russianMonth(value string) (time.Month, bool) {
-	value = strings.ToLower(value)
-	switch {
-	case strings.HasPrefix(value, "январ"):
-		return time.January, true
-	case strings.HasPrefix(value, "феврал"):
-		return time.February, true
-	case strings.HasPrefix(value, "март"):
-		return time.March, true
-	case strings.HasPrefix(value, "апрел"):
-		return time.April, true
-	case value == "май" || value == "мая":
-		return time.May, true
-	case strings.HasPrefix(value, "июн"):
-		return time.June, true
-	case strings.HasPrefix(value, "июл"):
-		return time.July, true
-	case strings.HasPrefix(value, "август"):
-		return time.August, true
-	case strings.HasPrefix(value, "сентябр"):
-		return time.September, true
-	case strings.HasPrefix(value, "октябр"):
-		return time.October, true
-	case strings.HasPrefix(value, "ноябр"):
-		return time.November, true
-	case strings.HasPrefix(value, "декабр"):
-		return time.December, true
-	default:
-		return 0, false
-	}
+	return nil
 }
 
 func pickOfficialURL(rawHTML string) string {

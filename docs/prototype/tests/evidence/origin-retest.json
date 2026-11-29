@@ -1,0 +1,19 @@
+{
+  "build": "8741b23",
+  "fixture_unchanged": true,
+  "request_body_sha256": "36c4cd656041f690a01a5d9841872cc03fa751be639f8261ab52f2edf868de1b",
+  "expected_http": 200,
+  "origin": "https://localhost:28443",
+  "before": {
+    "app_origin": "https://localhost",
+    "http": 403,
+    "request_id": "2d783c41dbfcc3cd11a79e8f7e6746769e194f2874792a0d",
+    "code": "forbidden"
+  },
+  "after": {
+    "app_origin": "https://localhost:28443",
+    "http": 200,
+    "request_id": "1ba857c59e8f581be394654f8d9812ee8242cd499a179de3",
+    "code": null
+  }
+}

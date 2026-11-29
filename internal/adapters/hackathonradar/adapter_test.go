@@ -45,6 +45,9 @@ func TestDefaultUsesServerRenderedHTTPContract(t *testing.T) {
 	calls := 0
 	client := &http.Client{Transport: fixtureTransport(func(r *http.Request) (*http.Response, error) {
 		calls++
+		if strings.Contains(r.URL.Path, "/database/hackathon/") {
+			return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`<div class="prose"><p>Build a service for accessible public spaces using open data.</p></div>`)), Request: r}, nil
+		}
 		if r.URL.Query().Get("page") != "1" {
 			t.Error("missing pagination")
 		}
@@ -55,7 +58,7 @@ func TestDefaultUsesServerRenderedHTTPContract(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if calls != 1 || len(result.Events) != 1 || !result.Complete {
+	if calls != 2 || len(result.Events) != 1 || !result.Complete || result.Events[0].Description != "Build a service for accessible public spaces using open data." {
 		t.Fatal("HTTP contract not fully traversed", calls, result)
 	}
 	if New(Config{}).useBrowser {

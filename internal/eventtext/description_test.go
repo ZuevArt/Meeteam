@@ -54,3 +54,44 @@ func TestCatalogSummaryKeepsFullOverview(t *testing.T) {
 		t.Fatal("overview lost", full)
 	}
 }
+
+func TestHTMLAndEscapedDescriptions(t *testing.T) {
+	for _, s := range []string{
+		`Открываем регистрацию на продуктовый креатон <strong>«Сервисный портал 2.0»</strong> — работаем над реальной задачей.`,
+		`Открываем регистрацию на продуктовый креатон &lt;strong&gt;«Сервисный портал 2.0»&lt;/strong&gt; — работаем над реальной задачей.`,
+		`Открываем регистрацию на продуктовый креатон &amp;lt;strong&amp;gt;«Сервисный портал 2.0»&amp;lt;/strong&amp;gt; — работаем над реальной задачей.`,
+	} {
+		got := Plain(s)
+		if strings.Contains(got, "<strong>") || strings.Contains(got, "&lt;") || !strings.Contains(got, "«Сервисный портал 2.0»") {
+			t.Fatal(got)
+		}
+	}
+	if got := Plain(`<p>Build useful tools.</p><script>steal()</script><p>Explain x &lt; y and use Go &amp; React.</p>`); got != "Build useful tools.\n\nExplain x < y and use Go & React." {
+		t.Fatal(got)
+	}
+}
+
+func TestShortAndStructuredSourceDescriptionsAreNotDropped(t *testing.T) {
+	for _, tc := range []struct{ platform, body, want string }{
+		{"devfolio.co", `<script id="__NEXT_DATA__">{"props":{"pageProps":{"hackathon":{"desc":"Build an AI copilot."}}}}</script>`, "Build an AI copilot."},
+		{"devpost.com", `<script type="application/ld+json">{"@graph":[{"@type":"WebSite","description":"Platform advertisement"},{"@type":"Event","description":"<p>Соберите сервис для горожан.</p>"}]}</script>`, "Соберите сервис для горожан."},
+	} {
+		doc, _ := goquery.NewDocumentFromReader(strings.NewReader(tc.body))
+		if got := Page(doc, tc.platform, ""); got != tc.want {
+			t.Fatal(got, tc.want)
+		}
+	}
+}
+
+func TestBoilerplateRemovedWithoutLosingCodeNotation(t *testing.T) {
+	got := Plain(`Build a Vector&lt;T&gt; processor and explain x &lt; y. Хочешь узнавать о новых хакатонах? Подпишись.`)
+	if got != "Build a Vector<T> processor and explain x < y." {
+		t.Fatal(got)
+	}
+}
+
+func TestLineBreaksAndHeadingsRemainReadable(t *testing.T) {
+	if got := Plain(`Some text.<br><br>What you get?<div>First<br/>Second</div>`); got != "Some text.\n\nWhat you get?\n\nFirst\n\nSecond" {
+		t.Fatal(got)
+	}
+}

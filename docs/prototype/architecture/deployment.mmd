@@ -1,0 +1,26 @@
+C4Deployment
+title C4 Deployment — Meeteam / целевой production
+accTitle: Целевое развёртывание Meeteam
+accDescr: Caddy принимает HTTPS на Linux. API, worker, init и PostgreSQL работают в Docker Compose. Только edge публикует порты.
+Container(browser, "Веб-клиент", "React в браузере", "Показывает каталог и набор.")
+System_Ext(sources, "Внешние площадки", "Публичные источники.")
+Deployment_Node(host, "Сервер Meeteam", "Linux") {
+  Deployment_Node(compose, "Проект meeteam-production", "Docker Compose, внутренняя сеть") {
+    Container(edge, "edge", "Caddy 2", "TLS, перенаправление HTTP и проксирование.")
+    Container(api, "api", "Go net/http", "API и собранная статика.")
+    Container(worker, "worker", "Go и Chromium", "Фоновый импорт.")
+    Container(init, "init", "app/manage admin", "Миграции и создание администратора.")
+    ContainerDb(db, "db", "PostgreSQL 15", "Хранит данные в томе database.")
+  }
+  ContainerDb(backup, "backups", "Docker volume", "Приватные дампы PostgreSQL.")
+  ContainerDb(tls, "certificates + proxy_config", "Docker volumes", "Данные и конфигурация Caddy.")
+}
+Rel_D(browser, edge, "Открывает сервис", "HTTPS :443")
+Rel_R(edge, api, "Передаёт веб и API", "HTTP :8080")
+Rel_D(api, db, "Читает и пишет", "TCP :5432")
+Rel_D(worker, db, "Очередь и публикация", "TCP :5432")
+Rel_D(init, db, "Применяет миграции", "TCP :5432")
+Rel_R(worker, sources, "Импортирует карточки", "HTTPS")
+Rel_D(api, backup, "Сохраняет дамп")
+Rel_D(edge, tls, "Хранит данные TLS")
+UpdateLayoutConfig($c4ShapeInRow="3")

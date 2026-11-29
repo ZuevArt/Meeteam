@@ -16,11 +16,14 @@ import (
 	"os/exec"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"meeteam/internal/browser"
+	"meeteam/internal/eventdate"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -137,7 +140,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://www.hackathonradar.com/discover",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "hackathonradar-next-http-v3",
+		AdapterVersion: "hackathonradar-next-http-v4",
 	}
 }
 
@@ -204,6 +207,11 @@ func (a *Adapter) Fetch(ctx context.Context) (model.ImportResult, error) {
 		result.Events = append(result.Events, event)
 	}
 
+	if a.catalogURL == defaultCatalogURL {
+		if n := eventtext.Enrich(ctx, a.client, result.Events, "hackathonradar.com", a.waitForSlot); n > 0 {
+			result.Warnings = append(result.Warnings, fmt.Sprintf("HackathonRadar: description details unavailable for %d events", n))
+		}
+	}
 	sort.Slice(result.Events, func(i, j int) bool {
 		return result.Events[i].StartAt.Before(*result.Events[j].StartAt)
 	})
@@ -311,7 +319,9 @@ func parseDatabaseHTML(body []byte) (databasePage, error) {
 	if err != nil {
 		return databasePage{}, err
 	}
-	for _, chunk := range chunks {
+	stream := strings.Join(chunks, "")
+	texts := flightTexts(stream)
+	for _, chunk := range []string{stream} {
 		dataIndex := strings.Index(chunk, `"data":`)
 		paginationIndex := strings.Index(chunk, `"pagination":`)
 		if dataIndex < 0 || paginationIndex < 0 {
@@ -328,9 +338,59 @@ func parseDatabaseHTML(body []byte) (databasePage, error) {
 		if err := decoder.Decode(&metadata); err != nil {
 			return databasePage{}, fmt.Errorf("decode embedded pagination: %w", err)
 		}
+		for i := range events {
+			if resolved, err := resolveFlightText(events[i].Description, texts); err != nil {
+				return databasePage{}, err
+			} else {
+				events[i].Description = resolved
+			}
+			if events[i].DescriptionPlainText != nil {
+				resolved, err := resolveFlightText(*events[i].DescriptionPlainText, texts)
+				if err != nil {
+					return databasePage{}, err
+				}
+				events[i].DescriptionPlainText = &resolved
+			}
+		}
 		return databasePage{Events: events, Pagination: metadata}, nil
 	}
 	return databasePage{}, errors.New("contract error: Next.js payload with public events was not found")
+}
+
+// React Flight text records are byte-length framed and can span several script
+// chunks. Resolve them before decoding descriptions; "$64" is not absent data.
+var flightTextHeader = regexp.MustCompile(`(?m)^([0-9a-f]+):T([0-9a-f]+),`)
+var flightTextRef = regexp.MustCompile(`^\$([0-9a-f]+)$`)
+
+func flightTexts(stream string) map[string]string {
+	out := map[string]string{}
+	for offset := 0; offset < len(stream); {
+		m := flightTextHeader.FindStringSubmatchIndex(stream[offset:])
+		if m == nil {
+			break
+		}
+		n, err := strconv.ParseUint(stream[offset+m[4]:offset+m[5]], 16, 32)
+		start := offset + m[1]
+		if err != nil || n > 8<<20 || int(n) > len(stream)-start {
+			offset = start
+			continue
+		}
+		out[stream[offset+m[2]:offset+m[3]]] = stream[start : start+int(n)]
+		offset = start + int(n)
+	}
+	return out
+}
+func resolveFlightText(value string, texts map[string]string) (string, error) {
+	if value == "$undefined" || value == "$null" {
+		return "", nil
+	}
+	if m := flightTextRef.FindStringSubmatch(strings.TrimSpace(value)); m != nil {
+		if text, ok := texts[m[1]]; ok {
+			return text, nil
+		}
+		return "", fmt.Errorf("contract error: unresolved description text record %s", m[1])
+	}
+	return value, nil
 }
 
 func decodeFlightChunks(body []byte) ([]string, error) {
@@ -375,12 +435,16 @@ func normalizeEvent(raw rawEvent, observedAt, today time.Time) (model.Event, *mo
 	if title == "" {
 		return reject("missing title")
 	}
-	startAt, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(raw.StartAt))
-	if err != nil {
+	location := time.UTC
+	if loc, e := time.LoadLocation(raw.Timezone); e == nil {
+		location = loc
+	}
+	startAt, precision, startOK := eventdate.Parse(raw.StartAt, location)
+	if !startOK {
 		return reject("missing or invalid event start time")
 	}
-	endAt, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(raw.EndAt))
-	if err != nil {
+	endAt, _, endOK := eventdate.Parse(raw.EndAt, location)
+	if !endOK {
 		return reject("missing or invalid event end time")
 	}
 	if endAt.Before(startAt) {
@@ -405,7 +469,7 @@ func normalizeEvent(raw rawEvent, observedAt, today time.Time) (model.Event, *mo
 	if description == "" && !referenceRE.MatchString(strings.TrimSpace(raw.Description)) {
 		description = htmlToText(raw.Description)
 	}
-	description = truncateRunes(description, 420)
+	description = eventtext.Plain(description)
 
 	tags := make([]string, 0, len(raw.Categories))
 	for _, category := range raw.Categories {
@@ -445,7 +509,7 @@ func normalizeEvent(raw rawEvent, observedAt, today time.Time) (model.Event, *mo
 		Description:    description,
 		StartAt:        &startAt,
 		EndAt:          &endAt,
-		StartPrecision: "datetime",
+		StartPrecision: precision,
 		Format:         normalizeFormat(raw.Type),
 		Organizer:      organizer,
 		OfficialURL:    officialURL,

@@ -6,6 +6,11 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import {
+  restoreCatalog,
+  rememberCatalogForm,
+  resetCatalog,
+} from "./catalogState";
 import "./prototype.css";
 import "./ui-refinement.css";
 
@@ -742,7 +747,7 @@ function createTeamHref(user: Row | null, event?: string) {
   return user ? next : `/register?next=${encodeURIComponent(next)}`;
 }
 function Catalog({ user }: { user: Row | null }) {
-  const params = new URLSearchParams(location.search);
+  const [{ params, draft }] = useState(restoreCatalog);
   const requestedLimit = Number(params.get("limit") ?? 24);
   const pageSize =
     Number.isInteger(requestedLimit) &&
@@ -834,13 +839,32 @@ function Catalog({ user }: { user: Row | null }) {
             </a>
           </div>
         </div>
-        <form className="catalog-filters" action="/#catalog">
+        <form
+          className="catalog-filters"
+          action="/#catalog"
+          onSubmit={(e) =>
+            rememberCatalogForm(e.currentTarget, location.search, true)
+          }
+          onChange={(e) => {
+            const form = e.currentTarget;
+            requestAnimationFrame(() =>
+              rememberCatalogForm(form, location.search),
+            );
+          }}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest(".reset-link")) return;
+            const form = e.currentTarget;
+            requestAnimationFrame(() => {
+              if (form.isConnected) rememberCatalogForm(form, location.search);
+            });
+          }}
+        >
           <label className="wide-filter">
             Название или описание
             <input
               name="q"
               placeholder="Название, тема, технология…"
-              defaultValue={params.get("q") ?? ""}
+              defaultValue={draft.get("q") ?? ""}
             />
           </label>
           <SkillPicker
@@ -848,7 +872,7 @@ function Catalog({ user }: { user: Row | null }) {
             label="Формат"
             showHint={false}
             options={["Онлайн", "Офлайн", "Гибрид"]}
-            value={params
+            value={draft
               .getAll("format")
               .map(
                 (v) =>
@@ -863,14 +887,14 @@ function Catalog({ user }: { user: Row | null }) {
               label="Темы"
               showHint={false}
               options={facets.tags.map((t: Row) => t.tag)}
-              value={params.getAll("tag")}
+              value={draft.getAll("tag")}
             />
           )}
           <label>
             Порядок событий
             <select
               name="sort"
-              defaultValue={params.get("sort") || "registration_end"}
+              defaultValue={draft.get("sort") || "registration_end"}
             >
               <option value="registration_end">
                 Скоро закончится регистрация
@@ -886,7 +910,7 @@ function Catalog({ user }: { user: Row | null }) {
           </label>
           <label>
             Валюта призов
-            <select name="currency" defaultValue={params.get("currency") || ""}>
+            <select name="currency" defaultValue={draft.get("currency") || ""}>
               <option value="">Все валюты</option>
               <option value="RUB">Рубли</option>
               <option value="USD">Доллары США</option>
@@ -902,7 +926,7 @@ function Catalog({ user }: { user: Row | null }) {
             Хакатонов на странице
             <select
               name="limit"
-              defaultValue={pageSize}
+              defaultValue={Number(draft.get("limit")) || pageSize}
               onChange={(e) => e.currentTarget.form?.requestSubmit()}
             >
               {[...new Set([12, 24, 48, 96, pageSize])]
@@ -919,13 +943,13 @@ function Catalog({ user }: { user: Row | null }) {
               name="recruiting"
               type="checkbox"
               value="true"
-              defaultChecked={params.get("recruiting") === "true"}
+              defaultChecked={draft.get("recruiting") === "true"}
             />
             Есть команды со свободными местами
           </label>
           <div className="filter-actions">
             <button>Найти</button>
-            <a href="/" className="reset-link">
+            <a href="/" className="reset-link" onClick={resetCatalog}>
               Сбросить фильтры
             </a>
           </div>
@@ -952,8 +976,7 @@ function Catalog({ user }: { user: Row | null }) {
               </div>
               <h3>{e.title}</h3>
               <p className="event-description">
-                {e.summary || e.description ||
-                  "Организатор пока не добавил описание хакатона."}
+                {e.summary || e.description || "Описание временно недоступно."}
               </p>
               <div className="tags">
                 {e.tags?.slice(0, 3).map((t: string) => (
@@ -1054,31 +1077,72 @@ function Catalog({ user }: { user: Row | null }) {
     </>
   );
 }
-function EventFacts({ event: e }: { event: Row }) {
-  const start = e.registration_start_at;
-  const end = e.end_at;
+function EventFacts({
+  event: e,
+  showEventDates = true,
+}: {
+  event: Row;
+  showEventDates?: boolean;
+}) {
+  const start = e.start_at,
+    end = e.end_at;
+  const validStart =
+    start &&
+    !start.startsWith("0001-") &&
+    !Number.isNaN(new Date(start).getTime());
+  const validEnd =
+    end && !end.startsWith("0001-") && !Number.isNaN(new Date(end).getTime());
   const duration =
-    start && end && new Date(end) >= new Date(start)
+    validStart && validEnd && new Date(end) >= new Date(start)
       ? Math.max(
           1,
-          Math.ceil(
-            (new Date(end).getTime() - new Date(start).getTime()) / 86400000,
-          ),
+          e.start_precision === "date"
+            ? (Date.parse(end.slice(0, 10)) - Date.parse(start.slice(0, 10))) /
+                86400000 +
+                1
+            : Math.ceil(
+                (new Date(end).getTime() - new Date(start).getTime()) /
+                  86400000,
+              ),
         )
       : null;
   return (
     <dl className="card-facts event-facts">
-      <div>
-        <dt>Начало регистрации</dt>
-        <dd>{date(start)}</dd>
-      </div>
+      {showEventDates && (
+        <>
+          <div>
+            <dt>Начало хакатона</dt>
+            <dd>{eventDate(e)}</dd>
+          </div>
+          <div>
+            <dt>Окончание хакатона</dt>
+            <dd>
+              {validEnd
+                ? eventDate({ ...e, start_at: end })
+                : "Дата не получена"}
+            </dd>
+          </div>
+        </>
+      )}
+      {duration !== null && (
+        <div>
+          <dt>Длительность хакатона</dt>
+          <dd>{duration} дн.</dd>
+        </div>
+      )}
+      {e.registration_start_at && (
+        <div>
+          <dt>Начало регистрации</dt>
+          <dd>{date(e.registration_start_at)}</dd>
+        </div>
+      )}
       <div>
         <dt>Окончание регистрации</dt>
-        <dd>{date(e.registration_deadline_at)}</dd>
-      </div>
-      <div>
-        <dt>Длительность</dt>
-        <dd>{duration ? `${duration} дн.` : "Уточняется"}</dd>
+        <dd>
+          {e.registration_deadline_at
+            ? date(e.registration_deadline_at)
+            : "Срок не подтверждён"}
+        </dd>
       </div>
       <div>
         <dt>Призовой фонд</dt>
@@ -1479,7 +1543,9 @@ function EventPage({ id, user }: { id: string; user: Row | null }) {
               </div>
               <div>
                 <small>Окончание</small>
-                {date(e.end_at)}
+                {e.end_at
+                  ? eventDate({ ...e, start_at: e.end_at })
+                  : "Дата не получена"}
               </div>
               <div>
                 <small>Организатор</small>
@@ -1491,14 +1557,15 @@ function EventPage({ id, user }: { id: string; user: Row | null }) {
                   : "Организатор уточняется"}
               </div>
             </div>
-            <EventFacts event={e} />
+            <EventFacts event={e} showEventDates={false} />
             <small>
-              Время указано по Москве (UTC+3). Длительность — от начала
-              регистрации до окончания приёма работ, если обе даты известны.
+              Время указано по Москве (UTC+3). Длительность рассчитана по датам
+              проведения хакатона. Для дат без времени учитываются оба дня
+              диапазона.
             </small>
             <p className="preserve">
               {e.description ||
-                "Организатор пока не добавил описание хакатона. Подробности — на официальной странице."}
+                "Описание временно недоступно. Подробности — на официальной странице."}
             </p>
             <div className="tags">
               {e.tags?.map((t: string) => (

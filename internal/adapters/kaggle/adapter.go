@@ -21,6 +21,8 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	"meeteam/internal/browser"
+	"meeteam/internal/eventdate"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -80,16 +82,17 @@ type renderedCompetition struct {
 }
 
 type rawCompetition struct {
-	Slug        string
-	Title       string
-	Description string
-	Organizer   string
-	SourceURL   string
-	ImageURL    string
-	ListText    string
-	StartAt     *time.Time
-	EndAt       *time.Time
-	Tags        []string
+	Slug           string
+	Title          string
+	Description    string
+	Organizer      string
+	SourceURL      string
+	ImageURL       string
+	ListText       string
+	StartPrecision string
+	StartAt        *time.Time
+	EndAt          *time.Time
+	Tags           []string
 }
 
 func New(config Config) *Adapter {
@@ -130,7 +133,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        "https://www.kaggle.com/competitions",
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "kaggle-rendered-v1",
+		AdapterVersion: "kaggle-rendered-v2",
 	}
 }
 
@@ -436,16 +439,18 @@ func parseRenderedCompetition(rendered renderedCompetition) (rawCompetition, err
 			raw.Tags = append(raw.Tags, tag)
 		}
 	})
-	if startAt, ok := findLabeledTime(document, "Start"); ok {
+	if startAt, precision, ok := findLabeledTime(document, "Start"); ok {
 		raw.StartAt = &startAt
+		raw.StartPrecision = precision
 	}
-	if endAt, ok := findLabeledTime(document, "Close"); ok {
+	if endAt, _, ok := findLabeledTime(document, "Close"); ok {
 		raw.EndAt = &endAt
 	}
 	return raw, nil
 }
 
-func findLabeledTime(document *goquery.Document, label string) (time.Time, bool) {
+func findLabeledTime(document *goquery.Document, label string) (time.Time, string, bool) {
+	precision := "datetime"
 	var result time.Time
 	found := false
 	document.Find("*").EachWithBreak(func(_ int, selection *goquery.Selection) bool {
@@ -457,13 +462,19 @@ func findLabeledTime(document *goquery.Document, label string) (time.Time, bool)
 			if containsMultipleTimelineLabels(current) {
 				return true
 			}
-			current.Find(`[title]`).EachWithBreak(func(_ int, candidate *goquery.Selection) bool {
-				value, _ := candidate.Attr("title")
+			current.Find(`[datetime],[title]`).EachWithBreak(func(_ int, candidate *goquery.Selection) bool {
+				value, _ := candidate.Attr("datetime")
+				if value == "" {
+					value, _ = candidate.Attr("title")
+				}
 				parsed, ok := parseBrowserTime(value)
 				if !ok {
 					return true
 				}
 				result = parsed
+				if _, p, ok := eventdate.Parse(value, time.UTC); ok {
+					precision = p
+				}
 				found = true
 				return false
 			})
@@ -474,7 +485,7 @@ func findLabeledTime(document *goquery.Document, label string) (time.Time, bool)
 		}
 		return true
 	})
-	return result, found
+	return result, precision, found
 }
 
 func containsMultipleTimelineLabels(selection *goquery.Selection) bool {
@@ -495,7 +506,8 @@ func containsMultipleTimelineLabels(selection *goquery.Selection) bool {
 func parseBrowserTime(value string) (time.Time, bool) {
 	match := browserDateRE.FindString(value)
 	if match == "" {
-		return time.Time{}, false
+		t, _, ok := eventdate.Parse(value, time.UTC)
+		return t, ok
 	}
 	parsed, err := time.Parse("Mon Jan 2 2006 15:04:05 GMT-0700", match)
 	if err != nil {
@@ -544,7 +556,7 @@ func normalizeCompetition(raw rawCompetition, observedAt time.Time) (model.Event
 		tags = append(tags, "Kaggle")
 	}
 
-	description := truncateRunes(cleanText(raw.Description), 420)
+	description := eventtext.Plain(raw.Description)
 	fingerprintInput := strings.Join([]string{
 		raw.Slug,
 		title,
@@ -576,7 +588,7 @@ func normalizeCompetition(raw rawCompetition, observedAt time.Time) (model.Event
 		Description:    description,
 		StartAt:        raw.StartAt,
 		EndAt:          raw.EndAt,
-		StartPrecision: "datetime",
+		StartPrecision: defaultPrecision(raw.StartPrecision),
 		Format:         "online",
 		Organizer:      cleanText(raw.Organizer),
 		OfficialURL:    raw.SourceURL,
@@ -696,4 +708,11 @@ func truncateRunes(value string, limit int) string {
 
 func resolveChromePath(configured string) (string, error) {
 	return browser.ResolveChromePath(configured)
+}
+
+func defaultPrecision(precision string) string {
+	if precision == "date" {
+		return "date"
+	}
+	return "datetime"
 }

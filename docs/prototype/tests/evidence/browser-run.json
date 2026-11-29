@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-28",
+  "chromium": "158.0.8127.37",
+  "scenarios": [
+    {
+      "id": "A",
+      "role": "Backend",
+      "format": "online",
+      "outcome": "finalized",
+      "members": 2,
+      "reopened": true,
+      "withdrawal": false,
+      "deadlineHttp": null
+    },
+    {
+      "id": "B",
+      "role": "Frontend",
+      "format": "offline",
+      "outcome": "finalized",
+      "members": 2,
+      "reopened": true,
+      "withdrawal": true,
+      "deadlineHttp": 422
+    },
+    {
+      "id": "A-repeat",
+      "role": "Backend",
+      "format": "online",
+      "outcome": "finalized",
+      "members": 2,
+      "reopened": true,
+      "withdrawal": false,
+      "deadlineHttp": null
+    }
+  ],
+  "lab": "Devfolio HTTP 503 passed",
+  "profileAndAvatar": "saved",
+  "loginLogout": "verified",
+  "teamEdit": "saved",
+  "moderation": "saved",
+  "health": {
+    "database": true,
+    "status": "ok"
+  }
+}

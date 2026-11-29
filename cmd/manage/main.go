@@ -4,9 +4,11 @@ import (
 	"context"
 	"flag"
 	"log"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/prototype"
 	"meeteam/internal/sources"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -53,8 +55,21 @@ func main() {
 				result, err := adapter.Fetch(ctx)
 				e = err
 				log.Printf("source=%s fetched=%d valid=%d rejected=%d complete=%v warnings=%v", adapter.Source().ID, result.FetchedCount, result.ValidCount, len(result.Rejected), result.Complete, result.Warnings)
+				missing := 0
+				for _, event := range result.Events {
+					if eventtext.Plain(event.Description) == "" {
+						missing++
+						if missing <= 5 {
+							log.Printf("description_missing id=%s title=%q", event.ID, event.Title)
+						}
+					}
+				}
+				log.Printf("descriptions_present=%d descriptions_missing=%d", len(result.Events)-missing, missing)
 				reasons := map[string]int{}
-				for _, rejected := range result.Rejected {
+				for i, rejected := range result.Rejected {
+					if i < 5 || strings.Contains(rejected.Reason, "not found") {
+						log.Printf("rejected_event id=%s title=%q reason=%s", rejected.SourceEventID, rejected.Title, rejected.Reason)
+					}
 					reasons[rejected.Reason]++
 				}
 				for reason, count := range reasons {
@@ -66,6 +81,14 @@ func main() {
 		if !found {
 			log.Fatal("unknown source")
 		}
+	case "normalize-descriptions":
+		var updated int
+		updated, e = a.NormalizeDescriptions(ctx)
+		log.Printf("description normalization updated=%d", updated)
+	case "repair-descriptions":
+		var updated, missing int
+		updated, missing, e = a.RepairDescriptions(ctx, flag.Arg(1), nil)
+		log.Printf("description repair source=%s updated=%d still_unavailable=%d", flag.Arg(1), updated, missing)
 	case "migrate", "health":
 	case "transfer":
 		e = a.TransferSnapshot(ctx, flag.Arg(1))
@@ -82,7 +105,7 @@ func main() {
 			log.Print("Backup: ", path)
 		}
 	default:
-		log.Fatal("usage: manage setup | migrate | health | transfer <state.json> | admin | seed | backup | restore <file> --confirm")
+		log.Fatal("usage: manage setup | migrate | health | source-check <source> | repair-descriptions <source> | normalize-descriptions | import <source> | transfer <state.json> | admin | seed | backup | restore <file> --confirm")
 	}
 	if e != nil {
 		log.Fatal(e)

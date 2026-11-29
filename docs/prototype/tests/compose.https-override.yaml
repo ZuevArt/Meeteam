@@ -1,0 +1,7 @@
+# Only for local validation of production Compose. Do not apply to public production.
+services:
+  edge:
+    ports: !override ["127.0.0.1:28443:443", "127.0.0.1:28084:80"]
+  api:
+    environment:
+      APP_ORIGIN: https://localhost:28443

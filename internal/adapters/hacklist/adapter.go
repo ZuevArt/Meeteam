@@ -20,6 +20,8 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 
+	"meeteam/internal/eventdate"
+	"meeteam/internal/eventtext"
 	"meeteam/internal/model"
 )
 
@@ -108,7 +110,7 @@ func (a *Adapter) Source() model.SourceState {
 		BaseURL:        defaultCatalogURL,
 		Enabled:        true,
 		Status:         "never",
-		AdapterVersion: "hacklist-html-schema-v1",
+		AdapterVersion: "hacklist-html-schema-v2",
 	}
 }
 
@@ -278,11 +280,11 @@ func parseDetailHTML(body []byte, card catalogCard) (rawEvent, error) {
 		ImageURL:      firstNonEmpty(schemaImage(schema["image"]), card.ImageURL),
 		Tags:          append([]string(nil), card.Tags...),
 	}
-	if description, exists := doc.Find(`meta[name="description"]`).First().Attr("content"); exists {
-		raw.Description = cleanText(description)
-	}
+	raw.Description = eventtext.Plain(jsonString(schema["description"]))
 	if raw.Description == "" {
-		raw.Description = cleanText(jsonString(schema["description"]))
+		if description, exists := doc.Find(`meta[name="description"]`).First().Attr("content"); exists {
+			raw.Description = eventtext.Plain(description)
+		}
 	}
 	raw.OfficialURL = participationURL(doc, card.SourceURL)
 	if raw.OfficialURL == "" {
@@ -344,7 +346,7 @@ func normalizeEvent(raw rawEvent, observedAt, now time.Time) (model.Event, *mode
 		return reject("invalid source card URL")
 	}
 	imageURL := validateHTTPURL(raw.ImageURL)
-	description := truncateRunes(cleanText(raw.Description), 420)
+	description := eventtext.Plain(raw.Description)
 	format := normalizeFormat(raw.FormatLabel)
 	organizer := cleanText(raw.Organizer)
 	tags := uniqueClean(raw.Tags)
@@ -506,6 +508,9 @@ func parseSourceDate(value string, location *time.Location) (time.Time, string, 
 	}
 	if parsed, err := time.Parse(time.RFC3339Nano, value); err == nil {
 		return parsed, "datetime", nil
+	}
+	if parsed, precision, ok := eventdate.Parse(value, location); ok {
+		return parsed, precision, nil
 	}
 	return time.Time{}, "", fmt.Errorf("unsupported date %q", value)
 }
