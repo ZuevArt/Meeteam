@@ -46,7 +46,7 @@ Meeteam помогает студентам МИЭМ и ВШЭ собирать 
 - [Карта сценариев и объём MVP](usm.yaml) · [Аудит INVEST и MoSCoW](usm-audit.md) · [План развития](mvp.md)
 - [Тест-кейсы и прогоны](tests/results.yaml) · [Доказательства и повторение](tests/README.md)
 - [C4 Context](architecture/context.mmd) · [C4 Container](architecture/containers.mmd) · [C4 Component API](architecture/components-api.mmd) · [C4 Component worker](architecture/components-worker.mmd)
-- [Критический путь S-01](architecture/path.yaml) · [Развёртывание](architecture/deployment.mmd) · [Draw.io и снимки](architecture/README.md)
-- [Production Compose](deploy/compose.production.yaml) · [Инструкция развёртывания](deploy/Развёртывание.md) · [Матрица критериев](criteria.md)
+- [Критический путь S-01](architecture/path.yaml) · [Развёртывание](architecture/deployment.mmd) · [Диаграммы Draw.io](architecture/C4-architecture.drawio)
+- [Production Compose](deploy/compose.production.yaml) · [Инструкция развёртывания](deploy/Развёртывание.md) · [Правила защиты](https://pvp-miem.ru/bosses/prototype)
 
 По Git у Артёма Зуева можно открыть миграции и резервирование Quest 7, лабораторию и обработку отказов. У Кирилла Деговцова — изменения набора, импорта и интерфейса прототипа. [Миграции и backup](https://github.com/ZuevArt/Meeteam/commit/029ed4f) · [Лаборатория](https://github.com/ZuevArt/Meeteam/commit/fae8bbc) · [Код прототипа](https://github.com/ZuevArt/Meeteam/commit/8741b23)

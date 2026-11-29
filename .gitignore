@@ -22,3 +22,6 @@ tmp/pdfs/
 data/postgres/
 data/postgres.log
 data/docker-smoke-backups/
+
+/docs/prototype/criteria.md
+/docs/prototype/architecture/README.md
