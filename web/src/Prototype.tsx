@@ -13,6 +13,7 @@ import {
 } from "./catalogState";
 import "./prototype.css";
 import "./ui-refinement.css";
+import "./catalog-design.css";
 
 type Row = Record<string, any>;
 let csrf = "";
@@ -600,7 +601,7 @@ export default function Prototype() {
             </Button>
           ) : (
             <a className="nav-login" href="/login">
-              Войти →
+              Войти
             </a>
           )}
         </nav>
@@ -610,7 +611,6 @@ export default function Prototype() {
           <p>Загружаем…</p>
         ) : (
           <>
-            <div className="eyebrow">ЛЮДИ · ИДЕИ · ХАКАТОНЫ</div>
             {path === "/" ? (
               <Catalog user={user} />
             ) : path === "/login" || path === "/register" ? (
@@ -655,11 +655,11 @@ export default function Prototype() {
         )}
       </main>
       <footer>
-        Meeteam · Найдите людей для следующего вызова
-        <br />
+        <a className="footer-brand" href="/">
+          meeteam
+        </a>
         <small>
-          Участие в команде Meeteam не заменяет регистрацию у организатора
-          хакатона.
+          Участие в команде не заменяет регистрацию у организатора хакатона.
         </small>
       </footer>
     </div>
@@ -691,7 +691,7 @@ function Gate({
         className="primary-link"
         href={`/register?next=${encodeURIComponent(location.pathname + location.search)}`}
       >
-        Зарегистрироваться →
+        Зарегистрироваться
       </a>
       <p>
         Уже с нами?{" "}
@@ -746,8 +746,253 @@ function createTeamHref(user: Row | null, event?: string) {
   const next = `/teams/new${event ? `?event=${encodeURIComponent(event)}` : ""}`;
   return user ? next : `/register?next=${encodeURIComponent(next)}`;
 }
+function UiIcon({
+  name,
+}: {
+  name: "search" | "filters" | "calendar" | "people";
+}) {
+  return (
+    <svg
+      className="ui-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === "search" ? (
+        <>
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 4 4" />
+        </>
+      ) : name === "filters" ? (
+        <>
+          <path d="M4 7h16M4 17h16" />
+          <circle cx="9" cy="7" r="2" fill="var(--surface)" />
+          <circle cx="15" cy="17" r="2" fill="var(--surface)" />
+        </>
+      ) : name === "calendar" ? (
+        <>
+          <rect x="4" y="5" width="16" height="16" rx="3" />
+          <path d="M8 3v4m8-4v4M4 11h16" />
+        </>
+      ) : (
+        <>
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m5 10v-3a6 6 0 0 0-3-5.2" />
+        </>
+      )}
+    </svg>
+  );
+}
+function EventMark({ variant = 0 }: { variant?: number }) {
+  return (
+    <svg
+      className={`event-mark event-mark-${variant % 3}`}
+      viewBox="0 0 160 160"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.2"
+      aria-hidden="true"
+    >
+      {variant % 3 === 0 ? (
+        <>
+          <path d="M80 10 140 45v70l-60 35-60-35V45Z" />
+          <path d="m20 45 60 35 60-35M80 80v70M80 10v70m-60 35 60-35 60 35" />
+          <path d="m50 27 60 35v70M110 27 50 62v70M20 80l60 35 60-35" />
+        </>
+      ) : variant % 3 === 1 ? (
+        <>
+          {[0, 30, 60, 90, 120, 150].map((angle) => (
+            <ellipse
+              key={angle}
+              cx="80"
+              cy="80"
+              rx="27"
+              ry="69"
+              transform={`rotate(${angle} 80 80)`}
+            />
+          ))}
+          <circle cx="80" cy="80" r="9" fill="currentColor" />
+        </>
+      ) : (
+        <>
+          {[0, 1, 2, 3, 4].map((n) => (
+            <rect
+              key={n}
+              x={19 + n * 10}
+              y={19 + n * 10}
+              width={122 - n * 20}
+              height={122 - n * 20}
+              rx="10"
+              transform={`rotate(${n * 8} 80 80)`}
+            />
+          ))}
+        </>
+      )}
+    </svg>
+  );
+}
+function eventTheme(e: Row) {
+  return (
+    [...String(e.id ?? e.title)].reduce(
+      (sum, ch) => sum + ch.charCodeAt(0),
+      0,
+    ) % 6
+  );
+}
+function eventSource(e: Row) {
+  const names: Record<string, string> = {
+    "hackathons-rus": "Хакатоны.рус",
+    "hackathons-pro": "Hackathons.pro",
+    "hackathon-radar": "Hackathon Radar",
+    codenrock: "Codenrock",
+    devpost: "Devpost",
+    devfolio: "Devfolio",
+    kaggle: "Kaggle",
+    hacklist: "HackList",
+  };
+  return e.source_name || names[String(e.id).split(":")[0]] || "";
+}
+function eventDuration(e: Row): number | null {
+  const { start_at: start, end_at: end } = e;
+  if (
+    !start ||
+    !end ||
+    start.startsWith("0001-") ||
+    end.startsWith("0001-") ||
+    !Number.isFinite(Date.parse(start)) ||
+    !Number.isFinite(Date.parse(end)) ||
+    Date.parse(end) < Date.parse(start)
+  )
+    return null;
+  return Math.max(
+    1,
+    e.start_precision === "date"
+      ? (Date.parse(end.slice(0, 10)) - Date.parse(start.slice(0, 10))) /
+          86400000 +
+          1
+      : Math.ceil((Date.parse(end) - Date.parse(start)) / 86400000),
+  );
+}
+function displayTags(e: Row): string[] {
+  const metadata = new Set([
+    "online",
+    "offline",
+    "hybrid",
+    "онлайн",
+    "офлайн",
+    "гибрид",
+    "регистрация открыта",
+  ]);
+  return (e.tags ?? []).filter(
+    (tag: string) => !metadata.has(tag.toLocaleLowerCase().trim()),
+  );
+}
+function compactDate(value?: string, precision?: string) {
+  if (!value || value.startsWith("0001-") || Number.isNaN(Date.parse(value)))
+    return "Дата не указана";
+  return new Date(value).toLocaleDateString("ru-RU", {
+    timeZone: "Europe/Moscow",
+    ...(precision === "month" ? {} : { day: "numeric" }),
+    month: "short",
+    year: "numeric",
+  });
+}
+function CatalogCard({ event: e }: { event: Row }) {
+  const theme = eventTheme(e);
+  const format =
+    (
+      { online: "Онлайн", offline: "Офлайн", hybrid: "Гибрид" } as Record<
+        string,
+        string
+      >
+    )[e.format] || "Формат уточняется";
+  return (
+    <a
+      className={`event-card catalog-card theme-${theme}`}
+      href={`/events/${encodeURIComponent(e.id)}`}
+    >
+      <div className="event-cover">
+        <div className="cover-meta">
+          <span>{format}</span>
+          <span>{eventSource(e)}</span>
+        </div>
+        <h3>{e.title}</h3>
+        <EventMark variant={theme} />
+      </div>
+      <div className="event-card-content">
+        <div className="tags">
+          {displayTags(e)
+            .slice(0, 2)
+            .map((tag: string) => (
+              <span key={tag}>{tag}</span>
+            ))}
+        </div>
+        <p className="event-description">
+          {e.summary || e.description || "Описание временно недоступно."}
+        </p>
+        <dl className="catalog-card-facts">
+          <div className="event-period">
+            <dt>
+              <UiIcon name="calendar" />
+              {e.end_at ? "Проведение" : "Начало хакатона"}
+              {eventDuration(e) !== null && (
+                <span className="duration-note">· {eventDuration(e)} дн.</span>
+              )}
+            </dt>
+            <dd>
+              {compactDate(e.start_at, e.start_precision)}
+              {e.end_at &&
+                e.start_at?.slice(0, 10) !== e.end_at.slice(0, 10) && (
+                  <>
+                    <span className="date-separator"> — </span>
+                    {compactDate(e.end_at, e.start_precision)}
+                  </>
+                )}
+            </dd>
+          </div>
+          <div>
+            <dt>Регистрация до</dt>
+            <dd>
+              {e.registration_deadline_at
+                ? date(e.registration_deadline_at)
+                : "Срок не подтверждён"}
+            </dd>
+          </div>
+          <div className="prize-fact">
+            <dt>Призовой фонд</dt>
+            <dd>
+              {e.prize_status === "none"
+                ? "Не предусмотрен"
+                : e.prize_pool || "Не указан"}
+            </dd>
+          </div>
+        </dl>
+        <div className="catalog-card-bottom">
+          <span
+            className={
+              e.open_team_count > 0
+                ? "team-availability has-openings"
+                : "team-availability"
+            }
+          >
+            <UiIcon name="people" />
+            {e.open_team_count > 0
+              ? `Идёт набор · ${e.open_team_count}`
+              : `Команд: ${e.team_count ?? 0}`}
+          </span>
+          <span className="card-open">Подробнее</span>
+        </div>
+      </div>
+    </a>
+  );
+}
 function Catalog({ user }: { user: Row | null }) {
   const [{ params, draft }] = useState(restoreCatalog);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const requestedLimit = Number(params.get("limit") ?? 24);
   const pageSize =
     Number.isInteger(requestedLimit) &&
@@ -791,56 +1036,20 @@ function Catalog({ user }: { user: Row | null }) {
   }, [value?.count, offset, pageSize]);
   return (
     <>
-      <section className="hero-new">
-        <div>
-          <h1>
-            Следующий вызов.
-            <br />
-            <em>Ваша команда.</em>
-          </h1>
-          <p>
-            Находите внешние хакатоны, объединяйте навыки
-            <br />и собирайте людей, с которыми хочется создавать.
-          </p>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="team-visual">
-            <div className="visual-caption">СОВПАЛИ ПО НАВЫКАМ</div>
-            <div className="avatar-stack">
-              <span>А</span>
-              <span>М</span>
-              <span>К</span>
-              <span>+</span>
-            </div>
-            <strong>
-              Идея обретает команду<span>Frontend · Backend · Дизайн</span>
-            </strong>
-            <div className="visual-progress">
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <small>Разные навыки. Общая цель.</small>
+      <section id="catalog" className="catalog-page">
+        <div className="catalog-heading">
+          <div className="catalog-title">
+            <h1>Хакатоны</h1>
+            <span className="result-total" aria-live="polite">
+              {value?.count ?? "…"}
+            </span>
           </div>
-          <span className="floating-tag tag-code">&lt;/&gt; Создавать</span>
-          <span className="floating-tag tag-design">✳ Пробовать новое</span>
-        </div>
-      </section>
-      <section id="catalog">
-        <div className="section-top">
-          <h2>Открывайте возможности</h2>
-          <div className="inline">
-            <small>{value?.count ?? "…"} событий</small>
-            <a className="secondary-link" href={createTeamHref(user)}>
-              + Создать команду
-            </a>
-          </div>
+          <a className="primary-link" href={createTeamHref(user)}>
+            Создать команду
+          </a>
         </div>
         <form
-          className="catalog-filters"
+          className="catalog-browser"
           action="/#catalog"
           onSubmit={(e) =>
             rememberCatalogForm(e.currentTarget, location.search, true)
@@ -859,220 +1068,218 @@ function Catalog({ user }: { user: Row | null }) {
             });
           }}
         >
-          <label className="wide-filter">
-            Название или описание
-            <input
-              name="q"
-              placeholder="Название, тема, технология…"
-              defaultValue={draft.get("q") ?? ""}
-            />
-          </label>
-          <SkillPicker
-            name="format"
-            label="Формат"
-            showHint={false}
-            options={["Онлайн", "Офлайн", "Гибрид"]}
-            value={draft
-              .getAll("format")
-              .map(
-                (v) =>
-                  ({ online: "Онлайн", offline: "Офлайн", hybrid: "Гибрид" })[
-                    v
-                  ] ?? v,
-              )}
-          />
-          {facets && (
-            <SkillPicker
-              name="tag"
-              label="Темы"
-              showHint={false}
-              options={facets.tags.map((t: Row) => t.tag)}
-              value={draft.getAll("tag")}
-            />
-          )}
-          <label>
-            Порядок событий
-            <select
-              name="sort"
-              defaultValue={draft.get("sort") || "registration_end"}
-            >
-              <option value="registration_end">
-                Скоро закончится регистрация
-              </option>
-              <option value="newest">Сначала новые — начало регистрации</option>
-              <option value="prize">Призовой фонд — по убыванию</option>
-              <option value="teams">Больше команд</option>
-            </select>
-            <small>
-              Если начало регистрации неизвестно, для новых событий учитывается
-              дата добавления в каталог.
-            </small>
-          </label>
-          <label>
-            Валюта призов
-            <select name="currency" defaultValue={draft.get("currency") || ""}>
-              <option value="">Все валюты</option>
-              <option value="RUB">Рубли</option>
-              <option value="USD">Доллары США</option>
-              <option value="EUR">Евро</option>
-              <option value="INR">Индийские рупии</option>
-            </select>
-            <small>
-              Суммы ранжируются внутри одной валюты. Неизвестные призы — в
-              конце.
-            </small>
-          </label>
-          <label>
-            Хакатонов на странице
-            <select
-              name="limit"
-              defaultValue={Number(draft.get("limit")) || pageSize}
-              onChange={(e) => e.currentTarget.form?.requestSubmit()}
-            >
-              {[...new Set([12, 24, 48, 96, pageSize])]
-                .sort((a, b) => a - b)
-                .map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
+          <aside
+            className={`catalog-filters${filtersOpen ? " is-open" : ""}`}
+            aria-label="Фильтры хакатонов"
+          >
+            <div className="filter-heading">
+              <h2>
+                <UiIcon name="filters" />
+                Фильтры
+              </h2>
+              <button
+                type="button"
+                className="secondary mobile-filter-toggle"
+                aria-expanded={filtersOpen}
+                aria-controls="filter-fields"
+                onClick={() => setFiltersOpen(!filtersOpen)}
+              >
+                {filtersOpen ? "Скрыть" : "Показать"}
+              </button>
+            </div>
+            <div className="filter-fields" id="filter-fields">
+              <fieldset className="format-filter">
+                <legend>Формат участия</legend>
+                {[
+                  ["online", "Онлайн"],
+                  ["offline", "Офлайн"],
+                  ["hybrid", "Гибрид"],
+                ].map(([key, label]) => (
+                  <label className="checkbox" key={key}>
+                    <input
+                      type="checkbox"
+                      name="format"
+                      value={key}
+                      defaultChecked={draft
+                        .getAll("format")
+                        .some((v) => v === key || v === label)}
+                    />
+                    {label}
+                  </label>
                 ))}
-            </select>
-          </label>
-          <label className="checkbox filter-check">
-            <input
-              name="recruiting"
-              type="checkbox"
-              value="true"
-              defaultChecked={draft.get("recruiting") === "true"}
-            />
-            Есть команды со свободными местами
-          </label>
-          <div className="filter-actions">
-            <button>Найти</button>
-            <a href="/" className="reset-link" onClick={resetCatalog}>
-              Сбросить фильтры
-            </a>
+              </fieldset>
+              {facets && (
+                <SkillPicker
+                  name="tag"
+                  label="Темы"
+                  showHint={false}
+                  options={facets.tags.map((t: Row) => t.tag)}
+                  value={draft.getAll("tag")}
+                />
+              )}
+              <label>
+                Валюта призов
+                <select
+                  name="currency"
+                  defaultValue={draft.get("currency") || ""}
+                >
+                  <option value="">Все валюты</option>
+                  <option value="RUB">Рубли</option>
+                  <option value="USD">Доллары США</option>
+                  <option value="EUR">Евро</option>
+                  <option value="INR">Индийские рупии</option>
+                </select>
+              </label>
+              <label className="checkbox filter-check">
+                <input
+                  name="recruiting"
+                  type="checkbox"
+                  value="true"
+                  defaultChecked={draft.get("recruiting") === "true"}
+                />
+                Есть свободные места в командах
+              </label>
+              <div className="filter-actions">
+                <button>Применить фильтры</button>
+                <a href="/" className="reset-link" onClick={resetCatalog}>
+                  Сбросить
+                </a>
+              </div>
+            </div>
+          </aside>
+          <div className="catalog-results">
+            <div className="catalog-search">
+              <label className="search-input">
+                <span className="sr-only">Название или описание</span>
+                <UiIcon name="search" />
+                <input
+                  name="q"
+                  type="search"
+                  placeholder="Название, тема или технология"
+                  defaultValue={draft.get("q") ?? ""}
+                />
+              </label>
+              <button>Найти</button>
+            </div>
+            <div className="catalog-toolbar">
+              <label className="sort-control">
+                <span>Сортировка</span>
+                <select
+                  name="sort"
+                  defaultValue={draft.get("sort") || "registration_end"}
+                  onChange={(e) => e.currentTarget.form?.requestSubmit()}
+                >
+                  <option value="registration_end">По сроку регистрации</option>
+                  <option value="newest">Сначала новые</option>
+                  <option value="prize">По призовому фонду</option>
+                  <option value="teams">По числу команд</option>
+                </select>
+              </label>
+              <label className="limit-control">
+                <span>На странице</span>
+                <select
+                  name="limit"
+                  defaultValue={Number(draft.get("limit")) || pageSize}
+                  onChange={(e) => e.currentTarget.form?.requestSubmit()}
+                >
+                  {[...new Set([12, 24, 48, 96, pageSize])]
+                    .sort((a, b) => a - b)
+                    .map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </div>
+            <ErrorLine error={error} />
+            {!value && !error && <p>Загружаем события…</p>}
+            <div className="cards catalog-cards">
+              {value?.events.map((e: Row) => (
+                <CatalogCard key={e.id} event={e} />
+              ))}
+            </div>
+            {value?.events.length === 0 && (
+              <div className="empty">
+                Подходящих событий пока нет. Измените поиск или дождитесь нового
+                импорта.
+              </div>
+            )}
+            {value?.count > 0 && currentPage <= totalPages && (
+              <div className="catalog-pagination-wrap">
+                <nav
+                  className="pagination catalog-pagination"
+                  aria-label="Страницы хакатонов"
+                >
+                  {currentPage > 1 ? (
+                    <a
+                      className="page-direction"
+                      href={page(currentPage - 1)}
+                      aria-label="Предыдущая страница"
+                    >
+                      ← Назад
+                    </a>
+                  ) : (
+                    <span
+                      className="page-direction page-disabled"
+                      aria-disabled="true"
+                    >
+                      ← Назад
+                    </span>
+                  )}
+                  <div className="page-numbers">
+                    {pageNumbers.map((n, index) => (
+                      <span className="pagination-entry" key={n}>
+                        {index > 0 && n - pageNumbers[index - 1] > 1 && (
+                          <span className="page-gap" aria-hidden="true">
+                            …
+                          </span>
+                        )}
+                        {n === currentPage ? (
+                          <span
+                            className="page-number page-current"
+                            aria-current="page"
+                            aria-label={`Страница ${n}, текущая`}
+                          >
+                            {n}
+                          </span>
+                        ) : (
+                          <a
+                            className="page-number"
+                            href={page(n)}
+                            aria-label={`Страница ${n}`}
+                          >
+                            {n}
+                          </a>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  {currentPage < totalPages ? (
+                    <a
+                      className="page-direction"
+                      href={page(currentPage + 1)}
+                      aria-label="Следующая страница"
+                    >
+                      Далее →
+                    </a>
+                  ) : (
+                    <span
+                      className="page-direction page-disabled"
+                      aria-disabled="true"
+                    >
+                      Далее →
+                    </span>
+                  )}
+                </nav>
+                <p className="pagination-summary">
+                  {offset + 1}–{Math.min(offset + pageSize, value.count)} из{" "}
+                  {value.count} · Страница {currentPage} из {totalPages}
+                </p>
+              </div>
+            )}
           </div>
         </form>
-        <ErrorLine error={error} />
-        {!value && !error && <p>Загружаем события…</p>}
-        <div className="cards">
-          {value?.events.map((e: Row) => (
-            <a
-              className="event-card"
-              key={e.id}
-              href={`/events/${encodeURIComponent(e.id)}`}
-            >
-              <div className="card-meta">
-                <span>
-                  {e.format === "online"
-                    ? "Онлайн"
-                    : e.format === "offline"
-                      ? "Офлайн"
-                      : e.format === "hybrid"
-                        ? "Гибрид"
-                        : "Формат уточняется"}
-                </span>
-              </div>
-              <h3>{e.title}</h3>
-              <p className="event-description">
-                {e.summary || e.description || "Описание временно недоступно."}
-              </p>
-              <div className="tags">
-                {e.tags?.slice(0, 3).map((t: string) => (
-                  <span key={t}>{t}</span>
-                ))}
-              </div>
-
-              {e.open_team_count > 0 && (
-                <span className="recruiting-note">
-                  Команд со свободными местами: {e.open_team_count}
-                </span>
-              )}
-              <EventFacts event={e} />
-              <small className="team-count">Команд: {e.team_count ?? 0}</small>
-            </a>
-          ))}
-        </div>
-        {value?.events.length === 0 && (
-          <div className="empty">
-            Подходящих событий пока нет. Измените поиск или дождитесь нового
-            импорта.
-          </div>
-        )}
-        {value?.count > 0 && currentPage <= totalPages && (
-          <div className="catalog-pagination-wrap">
-            <nav
-              className="pagination catalog-pagination"
-              aria-label="Страницы хакатонов"
-            >
-              {currentPage > 1 ? (
-                <a
-                  className="page-direction"
-                  href={page(currentPage - 1)}
-                  aria-label="Предыдущая страница"
-                >
-                  ← Назад
-                </a>
-              ) : (
-                <span
-                  className="page-direction page-disabled"
-                  aria-disabled="true"
-                >
-                  ← Назад
-                </span>
-              )}
-              <div className="page-numbers">
-                {pageNumbers.map((n, index) => (
-                  <span className="pagination-entry" key={n}>
-                    {index > 0 && n - pageNumbers[index - 1] > 1 && (
-                      <span className="page-gap" aria-hidden="true">
-                        …
-                      </span>
-                    )}
-                    {n === currentPage ? (
-                      <span
-                        className="page-number page-current"
-                        aria-current="page"
-                        aria-label={`Страница ${n}, текущая`}
-                      >
-                        {n}
-                      </span>
-                    ) : (
-                      <a
-                        className="page-number"
-                        href={page(n)}
-                        aria-label={`Страница ${n}`}
-                      >
-                        {n}
-                      </a>
-                    )}
-                  </span>
-                ))}
-              </div>
-              {currentPage < totalPages ? (
-                <a
-                  className="page-direction"
-                  href={page(currentPage + 1)}
-                  aria-label="Следующая страница"
-                >
-                  Далее →
-                </a>
-              ) : (
-                <span
-                  className="page-direction page-disabled"
-                  aria-disabled="true"
-                >
-                  Далее →
-                </span>
-              )}
-            </nav>
-            <p className="pagination-summary">
-              {offset + 1}–{Math.min(offset + pageSize, value.count)} из{" "}
-              {value.count} · Страница {currentPage} из {totalPages}
-            </p>
-          </div>
-        )}
       </section>
     </>
   );
@@ -1084,28 +1291,10 @@ function EventFacts({
   event: Row;
   showEventDates?: boolean;
 }) {
-  const start = e.start_at,
-    end = e.end_at;
-  const validStart =
-    start &&
-    !start.startsWith("0001-") &&
-    !Number.isNaN(new Date(start).getTime());
+  const end = e.end_at;
   const validEnd =
     end && !end.startsWith("0001-") && !Number.isNaN(new Date(end).getTime());
-  const duration =
-    validStart && validEnd && new Date(end) >= new Date(start)
-      ? Math.max(
-          1,
-          e.start_precision === "date"
-            ? (Date.parse(end.slice(0, 10)) - Date.parse(start.slice(0, 10))) /
-                86400000 +
-                1
-            : Math.ceil(
-                (new Date(end).getTime() - new Date(start).getTime()) /
-                  86400000,
-              ),
-        )
-      : null;
+  const duration = eventDuration(e);
   return (
     <dl className="card-facts event-facts">
       {showEventDates && (
@@ -1168,6 +1357,7 @@ function Auth({ path, dict }: { path: string; dict: Row }) {
   const [repeatError, setRepeatError] = useState("");
   return (
     <Form
+      className="auth-form"
       title={register ? "Начнём знакомство" : "С возвращением"}
       button={register ? "Создать аккаунт" : "Войти"}
       submit={async (f) => {
@@ -1347,9 +1537,6 @@ function Profile({ dict }: { dict: Row }) {
   return (
     <>
       <h1>Ваш профиль</h1>
-      <p className="lead">
-        Покажите, что умеете и какой вклад хотите внести в команду.
-      </p>
       <ErrorLine error={error} />
       {p && (
         <>
@@ -1527,56 +1714,59 @@ function EventPage({ id, user }: { id: string; user: Row | null }) {
   );
   return (
     <>
-      <a href="/">← Все хакатоны</a>
+      <a className="back-link" href="/">
+        Все хакатоны
+      </a>
       <ErrorLine error={error} />
       {e && (
         <>
-          <article className="detail">
-            <div className="eyebrow">
-              Хакатон · {status(e.publication_status)}
-            </div>
-            <h1>{e.title}</h1>
-            <div className="facts">
-              <div>
-                <small>Начало</small>
-                {eventDate(e)}
+          <article className={`detail event-detail theme-${eventTheme(e)}`}>
+            <header className="event-detail-heading">
+              <div className="event-detail-meta">
+                <span>
+                  {(
+                    {
+                      online: "Онлайн",
+                      offline: "Офлайн",
+                      hybrid: "Гибрид",
+                    } as Record<string, string>
+                  )[e.format] || "Хакатон"}
+                </span>
+                <span>·</span>
+                <span>{eventSource(e)}</span>
+                {status(e.publication_status)}
               </div>
-              <div>
-                <small>Окончание</small>
-                {e.end_at
-                  ? eventDate({ ...e, start_at: e.end_at })
-                  : "Дата не получена"}
-              </div>
-              <div>
-                <small>Организатор</small>
-                {e.organizer &&
+              <h1>{e.title}</h1>
+              {e.organizer &&
                 !/^(nil+l?|null|none|n\/a|undefined|-)$/i.test(
                   e.organizer.trim(),
-                )
-                  ? e.organizer
-                  : "Организатор уточняется"}
+                ) && <div className="event-organizer">{e.organizer}</div>}
+              <div className="tags">
+                {displayTags(e).map((t: string) => (
+                  <span key={t}>{t}</span>
+                ))}
               </div>
-            </div>
-            <EventFacts event={e} showEventDates={false} />
-            <small>
-              Время указано по Москве (UTC+3). Длительность рассчитана по датам
-              проведения хакатона. Для дат без времени учитываются оба дня
-              диапазона.
-            </small>
-            <p className="preserve">
-              {e.description ||
-                "Описание временно недоступно. Подробности — на официальной странице."}
-            </p>
-            <div className="tags">
-              {e.tags?.map((t: string) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-            <p>
-              <a href={e.official_url} target="_blank" rel="noreferrer">
-                Официальная страница ↗
+              <EventMark variant={eventTheme(e)} />
+            </header>
+            <section className="event-detail-description">
+              <h2>О хакатоне</h2>
+              <p className="preserve">
+                {e.description ||
+                  "Описание временно недоступно. Подробности — на официальной странице."}
+              </p>
+            </section>
+            <aside className="event-detail-aside" aria-label="Сроки и участие">
+              <EventFacts event={e} />
+              <a
+                className="primary-link"
+                href={e.official_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Сайт организатора
               </a>
-            </p>
+              <small>Время по Москве (UTC+3).</small>
+            </aside>
           </article>
           <div className="section-top">
             <h2>Команды на событие{teams && ` · ${teams.length}`}</h2>
@@ -1616,7 +1806,7 @@ function MyTeams() {
           + Создать команду
         </a>
       </div>
-      <p className="lead">Команды, в которых вы создаёте результат вместе.</p>
+
       <ErrorLine error={error} />
       <div className="cards">
         {value?.map((t: Row) => (
@@ -2047,7 +2237,7 @@ function TeamPage({
       <ErrorLine error={error} />
       {t && (
         <>
-          <article className="detail">
+          <article className="detail team-detail">
             <div className="section-top">
               {status(t.status)}
               {captain && (

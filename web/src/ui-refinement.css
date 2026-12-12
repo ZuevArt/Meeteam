@@ -81,143 +81,8 @@
   background: white;
   color: var(--ink);
 }
-.hero-new {
-  padding: 36px 0 68px;
-  gap: 30px;
-  grid-template-columns: 1.2fr 1fr;
-}
-.hero-new h1 {
-  font-size: clamp(40px, 4.8vw, 64px);
-  letter-spacing: -2.8px;
-}
 .prototype em {
   color: #658b45;
-}
-.hero-new p {
-  max-width: 490px;
-  font-size: 15px;
-  line-height: 1.85;
-}
-.hero-art {
-  min-height: 340px;
-  width: 100%;
-  border-radius: 0;
-  transform: none;
-  background: radial-gradient(ellipse, #e7edcf 0%, transparent 68%);
-  isolation: isolate;
-}
-.orbit {
-  position: absolute;
-  border: 1px solid #dbe2ce;
-  border-radius: 50%;
-  width: 95%;
-  height: 77%;
-  transform: rotate(-25deg);
-  z-index: -1;
-}
-.orbit-two {
-  width: 85%;
-  height: 95%;
-  transform: rotate(30deg);
-}
-.team-visual {
-  width: 290px;
-  padding: 24px;
-  background: #fff;
-  border: 1px solid #d7dfcd;
-  border-radius: 18px;
-  box-shadow: 0 18px 50px #29452a0d;
-  transform: rotate(-5deg);
-}
-.visual-caption {
-  color: #79856f;
-  font-size: 9px;
-  letter-spacing: 1.6px;
-  font-weight: 700;
-}
-.avatar-stack {
-  display: flex;
-  margin: 25px 0 20px;
-  padding-left: 4px;
-}
-.hero-art .avatar-stack span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 51px;
-  height: 51px;
-  border-radius: 50%;
-  border: 3px solid white;
-  margin-left: -4px;
-  background: #e6edcf;
-  box-shadow: none;
-  padding: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: #53623d;
-}
-.hero-art .avatar-stack span:nth-child(2) {
-  background: #f4e2cc;
-  color: #9a7151;
-}
-.hero-art .avatar-stack span:nth-child(3) {
-  background: #dce4f4;
-  color: #576c8b;
-}
-.hero-art .avatar-stack span:last-child {
-  background: #f5f7f0;
-  color: #899879;
-}
-.hero-art .team-visual strong {
-  display: block;
-  font-size: 19px;
-  line-height: 1.4;
-  padding: 0;
-  background: none;
-  border-radius: 0;
-  transform: none;
-}
-.hero-art .team-visual strong span {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-  box-shadow: none;
-  padding: 5px 0;
-  border: 0;
-}
-.visual-progress {
-  display: flex;
-  gap: 5px;
-  margin: 20px 0 10px;
-}
-.visual-progress i {
-  background: #b5cc82;
-  height: 5px;
-  flex: 1;
-  border-radius: 3px;
-}
-.visual-progress i:last-child {
-  background: #ecf0e3;
-}
-.hero-art .floating-tag {
-  position: absolute;
-  padding: 10px 15px;
-  font-size: 11px;
-  font-weight: 600;
-  border: 1px solid #d7dfcd;
-  border-radius: 9px;
-  background: white;
-  box-shadow: 0 7px 18px #29452a06;
-}
-.tag-code {
-  top: 18px;
-  right: 2px;
-  transform: rotate(8deg);
-}
-.tag-design {
-  bottom: 15px;
-  left: 0;
-  transform: rotate(-8deg);
 }
 .catalog-filters {
   border-radius: 16px;
@@ -458,14 +323,8 @@ a.event-card:hover {
   .prototype main {
     padding: 28px 24px 64px;
   }
-  .hero-new {
-    gap: 15px;
-  }
   .team-visual {
     width: 250px;
-  }
-  .hero-new h1 {
-    font-size: 48px;
   }
   .site-header {
     padding: 18px 24px;
@@ -479,23 +338,13 @@ a.event-card:hover {
   }
 }
 @media (max-width: 600px) {
-  .hero-new {
-    grid-template-columns: 1fr;
-    padding: 12px 0 36px;
-  }
   .hero-new h1 {
     font-size: 44px;
     letter-spacing: -2px;
   }
-  .hero-new p br {
-    display: none;
-  }
   .hero-art {
     min-height: 300px;
     max-width: 340px;
-  }
-  .team-visual {
-    width: 250px;
   }
   .cards,
   .members {
@@ -606,16 +455,8 @@ a.event-card:hover {
   align-self: flex-start;
 }
 @media (min-width: 601px) and (max-width: 760px) {
-  .hero-new {
-    grid-template-columns: 1fr;
-  }
   .hero-new h1 {
     font-size: 52px;
-  }
-  .hero-art {
-    width: 360px;
-    max-width: 100%;
-    justify-self: center;
   }
 }
 .card-facts {
@@ -636,11 +477,6 @@ a.event-card:hover {
 .card-facts dd {
   margin: 0;
   text-align: right;
-}
-@media (max-width: 760px) {
-  .hero-art {
-    overflow: clip;
-  }
 }
 
 /* Review of 27 November: compact cards, expandable vacancies and balanced forms. */
